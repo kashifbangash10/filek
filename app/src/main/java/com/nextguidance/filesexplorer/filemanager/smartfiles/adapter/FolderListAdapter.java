@@ -18,16 +18,19 @@ public class FolderListAdapter extends RecyclerView.Adapter<FolderListAdapter.Vi
 
     private Context context;
     private List<FoldersTabFragment.FolderModel> folderList;
+    private boolean isGrid;
 
-    public FolderListAdapter(Context context, List<FoldersTabFragment.FolderModel> folderList) {
+    public FolderListAdapter(Context context, List<FoldersTabFragment.FolderModel> folderList, boolean isGrid) {
         this.context = context;
         this.folderList = folderList;
+        this.isGrid = isGrid;
     }
 
     @NonNull
     @Override
     public ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
-        View view = LayoutInflater.from(context).inflate(R.layout.item_folder_list, parent, false);
+        int layout = isGrid ? R.layout.item_folder_grid : R.layout.item_folder_list;
+        View view = LayoutInflater.from(context).inflate(layout, parent, false);
         return new ViewHolder(view);
     }
 
@@ -37,7 +40,6 @@ public class FolderListAdapter extends RecyclerView.Adapter<FolderListAdapter.Vi
         holder.tvFolderName.setText(folder.name);
         
         holder.itemView.setOnClickListener(v -> {
-            Toast.makeText(context, "Opening " + folder.name, Toast.LENGTH_SHORT).show();
             Intent intent = new Intent(context, com.nextguidance.filesexplorer.filemanager.smartfiles.activities.FolderDetailActivity.class);
             intent.putExtra("folder_path", folder.path);
             intent.putExtra("folder_name", folder.name);

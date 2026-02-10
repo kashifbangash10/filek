@@ -27,6 +27,7 @@ public class FoldersTabFragment extends Fragment {
     private RecyclerView recyclerView;
     private FolderListAdapter adapter;
     private List<FolderModel> folderList = new ArrayList<>();
+    private boolean isGridView = true;
 
     @Nullable
     @Override
@@ -34,9 +35,16 @@ public class FoldersTabFragment extends Fragment {
         View view = inflater.inflate(R.layout.fragment_videos_tab, container, false);
         recyclerView = view.findViewById(R.id.recycler_view);
         
-        recyclerView.setLayoutManager(new GridLayoutManager(getContext(), 3));
+        android.content.SharedPreferences prefs = getContext().getSharedPreferences("VideoPrefs", android.content.Context.MODE_PRIVATE);
+        isGridView = prefs.getBoolean("isGridView", true);
+
+        if (isGridView) {
+            recyclerView.setLayoutManager(new GridLayoutManager(getContext(), 3));
+        } else {
+            recyclerView.setLayoutManager(new LinearLayoutManager(getContext()));
+        }
         
-        adapter = new FolderListAdapter(getContext(), folderList);
+        adapter = new FolderListAdapter(getContext(), folderList, isGridView);
         recyclerView.setAdapter(adapter);
 
         loadFolders();
@@ -44,37 +52,52 @@ public class FoldersTabFragment extends Fragment {
     }
 
     private void loadFolders() {
-        folderList.clear();
-        Map<String, FolderModel> folderMap = new HashMap<>();
-        ContentResolver cr = getContext().getContentResolver();
+        android.content.Context context = getContext();
+        if (context == null) return;
 
-        String[] projection = {
-                MediaStore.Video.Media.DATA,
-                MediaStore.Video.Media.BUCKET_DISPLAY_NAME
-        };
+        new Thread(() -> {
+            Map<String, FolderModel> folderMap = new HashMap<>();
+            ContentResolver cr = context.getContentResolver();
 
-        Cursor cursor = cr.query(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, projection, null, null, null);
+            String[] projection = {
+                    MediaStore.Video.Media.DATA,
+                    MediaStore.Video.Media.BUCKET_DISPLAY_NAME
+            };
 
-        if (cursor != null && cursor.moveToFirst()) {
-            do {
-                String path = cursor.getString(cursor.getColumnIndexOrThrow(MediaStore.Video.Media.DATA));
-                File file = new File(path);
-                String parentPath = file.getParent();
-                if (parentPath == null) continue;
-                String folderName = file.getParentFile().getName();
+            Cursor cursor = cr.query(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, projection, null, null, null);
 
-                FolderModel folder = folderMap.get(parentPath);
-                if (folder == null) {
-                    folder = new FolderModel();
-                    folder.name = folderName;
-                    folder.path = parentPath;
-                    folderMap.put(parentPath, folder);
-                }
-            } while (cursor.moveToNext());
-            cursor.close();
-        }
-        folderList.addAll(folderMap.values());
-        adapter.notifyDataSetChanged();
+            if (cursor != null && cursor.moveToFirst()) {
+                do {
+                    String path = cursor.getString(cursor.getColumnIndexOrThrow(MediaStore.Video.Media.DATA));
+                    File file = new File(path);
+                    String parentPath = file.getParent();
+                    if (parentPath == null) continue;
+                    
+                    String bucketName = cursor.getString(cursor.getColumnIndexOrThrow(MediaStore.Video.Media.BUCKET_DISPLAY_NAME));
+                    String folderName = (bucketName != null) ? bucketName : file.getParentFile().getName();
+
+                    FolderModel folder = folderMap.get(parentPath);
+                    if (folder == null) {
+                        folder = new FolderModel();
+                        folder.name = folderName;
+                        folder.path = parentPath;
+                        folderMap.put(parentPath, folder);
+                    }
+                } while (cursor.moveToNext());
+                cursor.close();
+            }
+            
+            List<FolderModel> loadedList = new ArrayList<>(folderMap.values());
+            if (getActivity() != null) {
+                getActivity().runOnUiThread(() -> {
+                    folderList.clear();
+                    folderList.addAll(loadedList);
+                    if (adapter != null) {
+                        adapter.notifyDataSetChanged();
+                    }
+                });
+            }
+        }).start();
     }
 
     public static class FolderModel {

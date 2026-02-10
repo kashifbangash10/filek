@@ -84,9 +84,7 @@ public class FileDocumentsActivity extends AppCompatActivity {
         bottomNavigation = findViewById(R.id.bottom_navigation);
 
         viewPager.setAdapter(new DocumentPagerAdapter(this));
-        
-        // Disable swiping if search is active (optional)
-        // viewPager.setUserInputEnabled(true);
+        viewPager.setOffscreenPageLimit(2);
 
         new TabLayoutMediator(tabLayout, viewPager, (tab, position) -> tab.setText(tabs[position])).attach();
 
@@ -217,8 +215,9 @@ public class FileDocumentsActivity extends AppCompatActivity {
             dialog.dismiss();
             updateLayoutIcon();
             
-            // Refresh ViewPager to apply new layout
+            int currentTab = viewPager.getCurrentItem();
             viewPager.setAdapter(new DocumentPagerAdapter(this));
+            viewPager.setCurrentItem(currentTab, false);
         });
 
         dialog.show();

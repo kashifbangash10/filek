@@ -78,6 +78,7 @@ public class AudioActivity extends AppCompatActivity {
         bottomNavigation = findViewById(R.id.bottom_navigation);
 
         viewPager.setAdapter(new AudioPagerAdapter(this));
+        viewPager.setOffscreenPageLimit(1);
 
         new TabLayoutMediator(tabLayout, viewPager, (tab, position) -> tab.setText(tabs[position])).attach();
 
@@ -201,8 +202,9 @@ public class AudioActivity extends AppCompatActivity {
             dialog.dismiss();
             updateLayoutIcon();
             
-            // Refresh fragments
+            int currentTab = viewPager.getCurrentItem();
             viewPager.setAdapter(new AudioPagerAdapter(this));
+            viewPager.setCurrentItem(currentTab, false);
         });
 
         dialog.show();

@@ -36,6 +36,8 @@ import com.google.android.gms.ads.AdSize;
 import com.google.android.gms.ads.AdView;
 import android.util.DisplayMetrics;
 import android.util.Log;
+import android.view.LayoutInflater;
+import androidx.appcompat.app.AlertDialog;
 
 public class VideosActivity extends AppCompatActivity {
 
@@ -48,12 +50,15 @@ public class VideosActivity extends AppCompatActivity {
     private View toolbarContent;
     private SearchView searchView;
     private AdView mAdView;
+    private String iconSize = "large";
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         getWindow().setStatusBarColor(Color.parseColor("#0288D1"));
         setContentView(R.layout.activity_videos);
+
+        loadPrefs();
 
         Toolbar toolbar = findViewById(R.id.toolbar);
         setSupportActionBar(toolbar);
@@ -68,6 +73,7 @@ public class VideosActivity extends AppCompatActivity {
         bottomNavigation = findViewById(R.id.bottom_navigation);
 
         viewPager.setAdapter(new VideosPagerAdapter(this));
+        viewPager.setOffscreenPageLimit(1);
 
         new TabLayoutMediator(tabLayout, viewPager, (tab, position) -> {
             if (position == 0) {
@@ -105,7 +111,7 @@ public class VideosActivity extends AppCompatActivity {
             }
         });
 
-        findViewById(R.id.menu_grid_list).setOnClickListener(v -> toggleGridList());
+        findViewById(R.id.menu_grid_list).setOnClickListener(v -> showViewToggleDialog());
         findViewById(R.id.menu_more).setOnClickListener(v -> showMoreMenu(v));
         
         toolbarContent = findViewById(R.id.toolbar_content);
@@ -113,7 +119,6 @@ public class VideosActivity extends AppCompatActivity {
         findViewById(R.id.menu_search).setOnClickListener(v -> showSearch());
         setupSearch();
 
-        loadPrefs();
         loadBannerAd();
     }
 
@@ -146,6 +151,35 @@ public class VideosActivity extends AppCompatActivity {
             searchView.setVisibility(View.GONE);
             return false;
         });
+    }
+
+    private void showViewToggleDialog() {
+        View dialogView = LayoutInflater.from(this).inflate(R.layout.dialog_view_toggle, null);
+        androidx.appcompat.app.AlertDialog dialog = new androidx.appcompat.app.AlertDialog.Builder(this)
+                .setView(dialogView)
+                .create();
+
+        android.widget.RadioGroup rgViewMode = dialogView.findViewById(R.id.rg_view_mode);
+        android.widget.RadioGroup rgIconSize = dialogView.findViewById(R.id.rg_icon_size);
+
+        rgViewMode.check(isGridView ? R.id.rb_grid : R.id.rb_list);
+        rgIconSize.check(iconSize.equals("small") ? R.id.rb_small : R.id.rb_large);
+
+        dialogView.findViewById(R.id.btn_cancel).setOnClickListener(v -> dialog.dismiss());
+        dialogView.findViewById(R.id.btn_ok).setOnClickListener(v -> {
+            boolean grid = rgViewMode.getCheckedRadioButtonId() == R.id.rb_grid;
+            String size = rgIconSize.getCheckedRadioButtonId() == R.id.rb_small ? "small" : "large";
+
+            savePrefs(grid, size);
+            dialog.dismiss();
+            updateLayoutIcon();
+            
+            int currentTab = viewPager.getCurrentItem();
+            viewPager.setAdapter(new VideosPagerAdapter(this));
+            viewPager.setCurrentItem(currentTab, false);
+        });
+
+        dialog.show();
     }
 
     private void showMoreMenu(View v) {
@@ -192,24 +226,20 @@ public class VideosActivity extends AppCompatActivity {
         sortPopup.show();
     }
 
-    private void toggleGridList() {
-        isGridView = !isGridView;
-        updateLayoutIcon();
-        
-        SharedPreferences.Editor editor = getSharedPreferences(PREFS_NAME, MODE_PRIVATE).edit();
-        editor.putBoolean(KEY_IS_GRID, isGridView);
-        editor.apply();
-
-        // Notify fragments to update their layout
-        // In a real app, you'd use a ViewModel or EventBus
-        // For now, we'll recreate the adapter or refresh current fragment
-        viewPager.setAdapter(new VideosPagerAdapter(this));
-    }
-
     private void loadPrefs() {
         SharedPreferences prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
         isGridView = prefs.getBoolean(KEY_IS_GRID, true);
+        iconSize = prefs.getString("iconSize", "large");
         updateLayoutIcon();
+    }
+
+    private void savePrefs(boolean grid, String size) {
+        isGridView = grid;
+        iconSize = size;
+        SharedPreferences.Editor editor = getSharedPreferences(PREFS_NAME, MODE_PRIVATE).edit();
+        editor.putBoolean(KEY_IS_GRID, isGridView);
+        editor.putString("iconSize", size);
+        editor.apply();
     }
 
     private void updateLayoutIcon() {

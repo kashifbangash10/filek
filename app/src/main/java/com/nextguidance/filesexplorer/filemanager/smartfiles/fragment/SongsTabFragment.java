@@ -75,36 +75,50 @@ public class SongsTabFragment extends Fragment {
     }
 
     private void loadSongs() {
-        audioList.clear();
-        ContentResolver cr = getContext().getContentResolver();
-        String[] projection = {
-                MediaStore.Audio.Media._ID,
-                MediaStore.Audio.Media.DISPLAY_NAME,
-                MediaStore.Audio.Media.DATA,
-                MediaStore.Audio.Media.SIZE,
-                MediaStore.Audio.Media.DATE_MODIFIED,
-                MediaStore.Audio.Media.DURATION
-        };
+        Context context = getContext();
+        if (context == null) return;
 
-        Cursor cursor = cr.query(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, projection, null, null, MediaStore.Audio.Media.DATE_MODIFIED + " DESC");
+        new Thread(() -> {
+            List<AudioInfo> loadedList = new ArrayList<>();
+            ContentResolver cr = context.getContentResolver();
+            String[] projection = {
+                    MediaStore.Audio.Media._ID,
+                    MediaStore.Audio.Media.DISPLAY_NAME,
+                    MediaStore.Audio.Media.DATA,
+                    MediaStore.Audio.Media.SIZE,
+                    MediaStore.Audio.Media.DATE_MODIFIED,
+                    MediaStore.Audio.Media.DURATION
+            };
 
-        if (cursor != null && cursor.moveToFirst()) {
-            do {
-                AudioInfo audio = new AudioInfo();
-                audio.documentId = cursor.getString(cursor.getColumnIndexOrThrow(MediaStore.Audio.Media._ID));
-                audio.displayName = cursor.getString(cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.DISPLAY_NAME));
-                audio.path = cursor.getString(cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.DATA));
-                audio.size = cursor.getLong(cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.SIZE));
-                audio.lastModified = cursor.getLong(cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.DATE_MODIFIED)) * 1000;
-                audio.duration = cursor.getLong(cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.DURATION));
-                audio.derivedUri = Uri.withAppendedPath(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, audio.documentId);
-                audioList.add(audio);
-            } while (cursor.moveToNext());
-            cursor.close();
-        }
-        filteredList.clear();
-        filteredList.addAll(audioList);
-        adapter.notifyDataSetChanged();
+            Cursor cursor = cr.query(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, projection, null, null, MediaStore.Audio.Media.DATE_MODIFIED + " DESC");
+
+            if (cursor != null && cursor.moveToFirst()) {
+                do {
+                    AudioInfo audio = new AudioInfo();
+                    audio.documentId = cursor.getString(cursor.getColumnIndexOrThrow(MediaStore.Audio.Media._ID));
+                    audio.displayName = cursor.getString(cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.DISPLAY_NAME));
+                    audio.path = cursor.getString(cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.DATA));
+                    audio.size = cursor.getLong(cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.SIZE));
+                    audio.lastModified = cursor.getLong(cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.DATE_MODIFIED)) * 1000;
+                    audio.duration = cursor.getLong(cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.DURATION));
+                    audio.derivedUri = Uri.withAppendedPath(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, audio.documentId);
+                    loadedList.add(audio);
+                } while (cursor.moveToNext());
+                cursor.close();
+            }
+            
+            if (getActivity() != null) {
+                getActivity().runOnUiThread(() -> {
+                    audioList.clear();
+                    audioList.addAll(loadedList);
+                    filteredList.clear();
+                    filteredList.addAll(audioList);
+                    if (adapter != null) {
+                        adapter.notifyDataSetChanged();
+                    }
+                });
+            }
+        }).start();
     }
 
     private static class AudioAdapter extends RecyclerView.Adapter<AudioAdapter.ViewHolder> {

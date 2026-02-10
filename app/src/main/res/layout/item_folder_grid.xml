@@ -11,7 +11,7 @@
         android:layout_width="60dp"
         android:layout_height="60dp"
         android:src="@drawable/ic_root_folder"
-        android:tint="@color/primaryColor" />
+        android:tint="#FFC107" />
 
     <TextView
         android:id="@+id/tv_folder_name"

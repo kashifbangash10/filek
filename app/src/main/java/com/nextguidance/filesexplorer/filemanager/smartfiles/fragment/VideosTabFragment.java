@@ -59,38 +59,52 @@ public class VideosTabFragment extends Fragment {
     }
 
     private void loadVideos() {
-        videoList.clear();
-        ContentResolver contentResolver = getContext().getContentResolver();
-        Uri videoUri = MediaStore.Video.Media.EXTERNAL_CONTENT_URI;
-        
-        String[] projection = {
-            MediaStore.Video.Media._ID,
-            MediaStore.Video.Media.DISPLAY_NAME,
-            MediaStore.Video.Media.DATA,
-            MediaStore.Video.Media.SIZE,
-            MediaStore.Video.Media.DATE_MODIFIED,
-            MediaStore.Video.Media.DURATION,
-            MediaStore.Video.Media.MIME_TYPE
-        };
+        android.content.Context context = getContext();
+        if (context == null) return;
 
-        Cursor cursor = contentResolver.query(videoUri, projection, null, null, MediaStore.Video.Media.DATE_MODIFIED + " DESC");
+        new Thread(() -> {
+            List<DocumentInfo> loadedList = new ArrayList<>();
+            ContentResolver contentResolver = context.getContentResolver();
+            Uri videoUri = MediaStore.Video.Media.EXTERNAL_CONTENT_URI;
+            
+            String[] projection = {
+                MediaStore.Video.Media._ID,
+                MediaStore.Video.Media.DISPLAY_NAME,
+                MediaStore.Video.Media.DATA,
+                MediaStore.Video.Media.SIZE,
+                MediaStore.Video.Media.DATE_MODIFIED,
+                MediaStore.Video.Media.DURATION,
+                MediaStore.Video.Media.MIME_TYPE
+            };
 
-        if (cursor != null && cursor.moveToFirst()) {
-            do {
-                DocumentInfo doc = new DocumentInfo();
-                doc.documentId = cursor.getString(cursor.getColumnIndexOrThrow(MediaStore.Video.Media._ID));
-                doc.displayName = cursor.getString(cursor.getColumnIndexOrThrow(MediaStore.Video.Media.DISPLAY_NAME));
-                doc.path = cursor.getString(cursor.getColumnIndexOrThrow(MediaStore.Video.Media.DATA));
-                doc.size = cursor.getLong(cursor.getColumnIndexOrThrow(MediaStore.Video.Media.SIZE));
-                doc.lastModified = cursor.getLong(cursor.getColumnIndexOrThrow(MediaStore.Video.Media.DATE_MODIFIED)) * 1000;
-                doc.mimeType = cursor.getString(cursor.getColumnIndexOrThrow(MediaStore.Video.Media.MIME_TYPE));
-                doc.summary = formatDuration(cursor.getLong(cursor.getColumnIndexOrThrow(MediaStore.Video.Media.DURATION)));
-                doc.derivedUri = Uri.withAppendedPath(videoUri, doc.documentId);
-                videoList.add(doc);
-            } while (cursor.moveToNext());
-            cursor.close();
-        }
-        adapter.updateList(videoList);
+            Cursor cursor = contentResolver.query(videoUri, projection, null, null, MediaStore.Video.Media.DATE_MODIFIED + " DESC");
+
+            if (cursor != null && cursor.moveToFirst()) {
+                do {
+                    DocumentInfo doc = new DocumentInfo();
+                    doc.documentId = cursor.getString(cursor.getColumnIndexOrThrow(MediaStore.Video.Media._ID));
+                    doc.displayName = cursor.getString(cursor.getColumnIndexOrThrow(MediaStore.Video.Media.DISPLAY_NAME));
+                    doc.path = cursor.getString(cursor.getColumnIndexOrThrow(MediaStore.Video.Media.DATA));
+                    doc.size = cursor.getLong(cursor.getColumnIndexOrThrow(MediaStore.Video.Media.SIZE));
+                    doc.lastModified = cursor.getLong(cursor.getColumnIndexOrThrow(MediaStore.Video.Media.DATE_MODIFIED)) * 1000;
+                    doc.mimeType = cursor.getString(cursor.getColumnIndexOrThrow(MediaStore.Video.Media.MIME_TYPE));
+                    doc.summary = formatDuration(cursor.getLong(cursor.getColumnIndexOrThrow(MediaStore.Video.Media.DURATION)));
+                    doc.derivedUri = Uri.withAppendedPath(videoUri, doc.documentId);
+                    loadedList.add(doc);
+                } while (cursor.moveToNext());
+                cursor.close();
+            }
+            
+            if (getActivity() != null) {
+                getActivity().runOnUiThread(() -> {
+                    videoList.clear();
+                    videoList.addAll(loadedList);
+                    if (adapter != null) {
+                        adapter.updateList(videoList);
+                    }
+                });
+            }
+        }).start();
     }
 
     private String formatDuration(long duration) {

@@ -100,70 +100,76 @@ public class DocumentTabFragment extends Fragment {
     }
 
     private void loadDocuments() {
-        documentList.clear();
         Context context = getContext();
         if (context == null) return;
-        ContentResolver cr = context.getContentResolver();
         
-        Uri uri = MediaStore.Files.getContentUri("external");
-        String[] projection = {
-                MediaStore.Files.FileColumns._ID,
-                MediaStore.Files.FileColumns.DISPLAY_NAME,
-                MediaStore.Files.FileColumns.DATA,
-                MediaStore.Files.FileColumns.SIZE,
-                MediaStore.Files.FileColumns.DATE_MODIFIED,
-                MediaStore.Files.FileColumns.MIME_TYPE
-        };
+        new Thread(() -> {
+            List<DocumentInfo> loadedList = new ArrayList<>();
+            ContentResolver cr = context.getContentResolver();
+            
+            Uri uri = MediaStore.Files.getContentUri("external");
+            String[] projection = {
+                    MediaStore.Files.FileColumns._ID,
+                    MediaStore.Files.FileColumns.DISPLAY_NAME,
+                    MediaStore.Files.FileColumns.DATA,
+                    MediaStore.Files.FileColumns.SIZE,
+                    MediaStore.Files.FileColumns.DATE_MODIFIED,
+                    MediaStore.Files.FileColumns.MIME_TYPE
+            };
 
-        // Broad selection to include common document types and extensions
-        String selection = MediaStore.Files.FileColumns.SIZE + " > 0";
-        
-        Cursor cursor = cr.query(uri, projection, selection, null, MediaStore.Files.FileColumns.DATE_MODIFIED + " DESC");
+            String selection = MediaStore.Files.FileColumns.SIZE + " > 0";
+            Cursor cursor = cr.query(uri, projection, selection, null, MediaStore.Files.FileColumns.DATE_MODIFIED + " DESC");
 
-        if (cursor != null) {
-            int nameIndex = cursor.getColumnIndex(MediaStore.Files.FileColumns.DISPLAY_NAME);
-            int dataIndex = cursor.getColumnIndex(MediaStore.Files.FileColumns.DATA);
-            int mimeIndex = cursor.getColumnIndex(MediaStore.Files.FileColumns.MIME_TYPE);
-            int sizeIndex = cursor.getColumnIndex(MediaStore.Files.FileColumns.SIZE);
-            int dateIndex = cursor.getColumnIndex(MediaStore.Files.FileColumns.DATE_MODIFIED);
-            int idIndex = cursor.getColumnIndex(MediaStore.Files.FileColumns._ID);
+            if (cursor != null) {
+                int nameIndex = cursor.getColumnIndex(MediaStore.Files.FileColumns.DISPLAY_NAME);
+                int dataIndex = cursor.getColumnIndex(MediaStore.Files.FileColumns.DATA);
+                int mimeIndex = cursor.getColumnIndex(MediaStore.Files.FileColumns.MIME_TYPE);
+                int sizeIndex = cursor.getColumnIndex(MediaStore.Files.FileColumns.SIZE);
+                int dateIndex = cursor.getColumnIndex(MediaStore.Files.FileColumns.DATE_MODIFIED);
+                int idIndex = cursor.getColumnIndex(MediaStore.Files.FileColumns._ID);
 
-            while (cursor.moveToNext()) {
-                String name = nameIndex != -1 ? cursor.getString(nameIndex) : null;
-                String path = dataIndex != -1 ? cursor.getString(dataIndex) : null;
-                String mime = mimeIndex != -1 ? cursor.getString(mimeIndex) : null;
-                long size = sizeIndex != -1 ? cursor.getLong(sizeIndex) : 0;
-                long date = dateIndex != -1 ? cursor.getLong(dateIndex) : 0;
-                String id = idIndex != -1 ? cursor.getString(idIndex) : "0";
+                while (cursor.moveToNext()) {
+                    String name = nameIndex != -1 ? cursor.getString(nameIndex) : null;
+                    String path = dataIndex != -1 ? cursor.getString(dataIndex) : null;
+                    String mime = mimeIndex != -1 ? cursor.getString(mimeIndex) : null;
+                    long size = sizeIndex != -1 ? cursor.getLong(sizeIndex) : 0;
+                    long date = dateIndex != -1 ? cursor.getLong(dateIndex) : 0;
+                    String id = idIndex != -1 ? cursor.getString(idIndex) : "0";
 
-                // If name is null, try to get it from path
-                if (name == null && path != null) {
-                    name = new File(path).getName();
-                }
+                    if (name == null && path != null) {
+                        name = new File(path).getName();
+                    }
 
-                if (isDocumentFile(name, mime)) {
-                    DocumentInfo doc = new DocumentInfo();
-                    doc.documentId = id;
-                    doc.displayName = name != null ? name : "Unknown";
-                    doc.path = path;
-                    doc.size = size;
-                    doc.lastModified = date * 1000;
-                    doc.mimeType = mime;
-                    doc.derivedUri = Uri.withAppendedPath(uri, id);
-                    
-                    if (matchesCategory(doc)) {
-                        documentList.add(doc);
+                    if (isDocumentFile(name, mime)) {
+                        DocumentInfo doc = new DocumentInfo();
+                        doc.documentId = id;
+                        doc.displayName = name != null ? name : "Unknown";
+                        doc.path = path;
+                        doc.size = size;
+                        doc.lastModified = date * 1000;
+                        doc.mimeType = mime;
+                        doc.derivedUri = Uri.withAppendedPath(uri, id);
+                        
+                        if (matchesCategory(doc)) {
+                            loadedList.add(doc);
+                        }
                     }
                 }
+                cursor.close();
             }
-            cursor.close();
-        }
-        
-        filteredList.clear();
-        filteredList.addAll(documentList);
-        if (adapter != null) {
-            adapter.notifyDataSetChanged();
-        }
+
+            if (getActivity() != null) {
+                getActivity().runOnUiThread(() -> {
+                    documentList.clear();
+                    documentList.addAll(loadedList);
+                    filteredList.clear();
+                    filteredList.addAll(documentList);
+                    if (adapter != null) {
+                        adapter.notifyDataSetChanged();
+                    }
+                });
+            }
+        }).start();
     }
 
     private boolean isDocumentFile(String name, String mime) {

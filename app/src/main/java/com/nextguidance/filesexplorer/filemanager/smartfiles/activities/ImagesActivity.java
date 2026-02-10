@@ -77,6 +77,7 @@ public class ImagesActivity extends AppCompatActivity {
         bottomNavigation = findViewById(R.id.bottom_navigation);
 
         viewPager.setAdapter(new ImagesPagerAdapter(this));
+        viewPager.setOffscreenPageLimit(1);
 
         new TabLayoutMediator(tabLayout, viewPager, (tab, position) -> {
             if (position == 0) {
@@ -175,8 +176,9 @@ public class ImagesActivity extends AppCompatActivity {
             savePrefs(grid, size);
             dialog.dismiss();
             
-            // Refresh fragments
+            int currentTab = viewPager.getCurrentItem();
             viewPager.setAdapter(new ImagesPagerAdapter(this));
+            viewPager.setCurrentItem(currentTab, false);
         });
 
         dialog.show();

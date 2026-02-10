@@ -61,34 +61,48 @@ public class ImagesTabFragment extends Fragment {
     }
 
     private void loadImages() {
-        imageList.clear();
-        ContentResolver cr = getContext().getContentResolver();
-        String[] projection = {
-            MediaStore.Images.Media._ID,
-            MediaStore.Images.Media.DISPLAY_NAME,
-            MediaStore.Images.Media.DATA,
-            MediaStore.Images.Media.SIZE,
-            MediaStore.Images.Media.DATE_MODIFIED,
-            MediaStore.Images.Media.MIME_TYPE
-        };
+        Context context = getContext();
+        if (context == null) return;
 
-        Cursor cursor = cr.query(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, projection, null, null, MediaStore.Images.Media.DATE_MODIFIED + " DESC");
+        new Thread(() -> {
+            List<DocumentInfo> loadedList = new ArrayList<>();
+            ContentResolver cr = context.getContentResolver();
+            String[] projection = {
+                MediaStore.Images.Media._ID,
+                MediaStore.Images.Media.DISPLAY_NAME,
+                MediaStore.Images.Media.DATA,
+                MediaStore.Images.Media.SIZE,
+                MediaStore.Images.Media.DATE_MODIFIED,
+                MediaStore.Images.Media.MIME_TYPE
+            };
 
-        if (cursor != null && cursor.moveToFirst()) {
-            do {
-                DocumentInfo doc = new DocumentInfo();
-                doc.documentId = cursor.getString(cursor.getColumnIndexOrThrow(MediaStore.Images.Media._ID));
-                doc.displayName = cursor.getString(cursor.getColumnIndexOrThrow(MediaStore.Images.Media.DISPLAY_NAME));
-                doc.path = cursor.getString(cursor.getColumnIndexOrThrow(MediaStore.Images.Media.DATA));
-                doc.size = cursor.getLong(cursor.getColumnIndexOrThrow(MediaStore.Images.Media.SIZE));
-                doc.lastModified = cursor.getLong(cursor.getColumnIndexOrThrow(MediaStore.Images.Media.DATE_MODIFIED)) * 1000;
-                doc.mimeType = cursor.getString(cursor.getColumnIndexOrThrow(MediaStore.Images.Media.MIME_TYPE));
-                doc.derivedUri = Uri.withAppendedPath(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, doc.documentId);
-                imageList.add(doc);
-            } while (cursor.moveToNext());
-            cursor.close();
-        }
-        adapter.notifyDataSetChanged();
+            Cursor cursor = cr.query(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, projection, null, null, MediaStore.Images.Media.DATE_MODIFIED + " DESC");
+
+            if (cursor != null && cursor.moveToFirst()) {
+                do {
+                    DocumentInfo doc = new DocumentInfo();
+                    doc.documentId = cursor.getString(cursor.getColumnIndexOrThrow(MediaStore.Images.Media._ID));
+                    doc.displayName = cursor.getString(cursor.getColumnIndexOrThrow(MediaStore.Images.Media.DISPLAY_NAME));
+                    doc.path = cursor.getString(cursor.getColumnIndexOrThrow(MediaStore.Images.Media.DATA));
+                    doc.size = cursor.getLong(cursor.getColumnIndexOrThrow(MediaStore.Images.Media.SIZE));
+                    doc.lastModified = cursor.getLong(cursor.getColumnIndexOrThrow(MediaStore.Images.Media.DATE_MODIFIED)) * 1000;
+                    doc.mimeType = cursor.getString(cursor.getColumnIndexOrThrow(MediaStore.Images.Media.MIME_TYPE));
+                    doc.derivedUri = Uri.withAppendedPath(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, doc.documentId);
+                    loadedList.add(doc);
+                } while (cursor.moveToNext());
+                cursor.close();
+            }
+            
+            if (getActivity() != null) {
+                getActivity().runOnUiThread(() -> {
+                    imageList.clear();
+                    imageList.addAll(loadedList);
+                    if (adapter != null) {
+                        adapter.notifyDataSetChanged();
+                    }
+                });
+            }
+        }).start();
     }
 
     private static class ImageAdapter extends RecyclerView.Adapter<ImageAdapter.ViewHolder> {

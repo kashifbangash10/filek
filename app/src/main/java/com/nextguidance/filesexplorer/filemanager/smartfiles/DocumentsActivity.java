@@ -2424,6 +2424,11 @@ public class DocumentsActivity extends BaseActivity implements MenuItem.OnMenuIt
             systemBarTintManager.setTintColor(color);
             systemBarTintManager.setStatusBarTintEnabled(true);
         }
+        
+        View view = findViewById(R.id.drawer_layout);
+        if (view instanceof DrawerLayout) {
+            ((DrawerLayout) view).setStatusBarBackgroundColor(color);
+        }
     }
 
     @TargetApi(Build.VERSION_CODES.LOLLIPOP)
@@ -2435,6 +2440,11 @@ public class DocumentsActivity extends BaseActivity implements MenuItem.OnMenuIt
             SystemBarTintManager systemBarTintManager = new SystemBarTintManager(this);
             systemBarTintManager.setTintColor(Utils.getStatusBarColor(color));
             systemBarTintManager.setStatusBarTintEnabled(true);
+        }
+        
+        View view = findViewById(R.id.drawer_layout);
+        if (view instanceof DrawerLayout) {
+            ((DrawerLayout) view).setStatusBarBackgroundColor(color);
         }
     }
 
