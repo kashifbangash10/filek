@@ -22,6 +22,8 @@ import androidx.lifecycle.lifecycleScope
 import com.nextguidance.filesexplorer.filemanager.smartfiles.BaseActivity
 import com.nextguidance.filesexplorer.filemanager.smartfiles.DocumentsActivity
 import com.nextguidance.filesexplorer.filemanager.smartfiles.R
+import com.bumptech.glide.Glide
+import kotlinx.coroutines.*
 import com.nextguidance.filesexplorer.filemanager.smartfiles.misc.Utils
 import com.google.android.gms.ads.AdLoader
 import com.google.android.gms.ads.AdRequest
@@ -240,7 +242,7 @@ class AnalysisFragment : Fragment() {
 
         requireActivity().onBackPressedDispatcher.addCallback(viewLifecycleOwner, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
-                fragmentManager?.popBackStack()
+                parentFragmentManager.popBackStack()
             }
         })
         
@@ -801,17 +803,40 @@ class AnalysisFragment : Fragment() {
                         subIcon.setColorFilter(0xFF4CAF50.toInt(), android.graphics.PorterDuff.Mode.SRC_IN) // Green for app placeholder
                     }
                 } else {
-                    subIcon.setImageResource(sub.icon)
-                    subIcon.scaleType = ImageView.ScaleType.CENTER
+                    val actualIconRes = getFileIcon(sub.name)
+                    val fullPath = sub.extra
+                    val fileNameL = sub.name.lowercase()
                     
-                    // Apply sub-item specific colors
-                    val subColor = when(item.type) {
-                        AnalysisItem.TYPE_STORAGE -> 0xFF2196F3.toInt() // Blue for folders
-                        AnalysisItem.TYPE_DUPLICATE -> 0xFFFFC107.toInt() // Amber for duplicates
-                        AnalysisItem.TYPE_LARGE_FILES -> 0xFFFF9800.toInt() // Orange for large files
-                        else -> 0xFF757575.toInt()
+                    val isImage = fileNameL.endsWith(".jpg") || fileNameL.endsWith(".jpeg") || fileNameL.endsWith(".png") || fileNameL.endsWith(".gif") || fileNameL.endsWith(".webp")
+                    val isVideo = fileNameL.endsWith(".mp4") || fileNameL.endsWith(".mkv") || fileNameL.endsWith(".avi") || fileNameL.endsWith(".3gp") || fileNameL.endsWith(".mov") || fileNameL.endsWith(".webm")
+                    
+                    if ((isImage || isVideo) && fullPath.isNotEmpty() && File(fullPath).exists()) {
+                        Glide.with(this@AnalysisFragment)
+                            .load(fullPath)
+                            .centerCrop()
+                            .placeholder(actualIconRes)
+                            .error(actualIconRes)
+                            .into(subIcon)
+                        subIcon.clearColorFilter()
+                    } else {
+                        subIcon.setImageResource(actualIconRes)
+                        subIcon.scaleType = ImageView.ScaleType.CENTER
+                        
+                        // Clear color filter for specific file icons (PDF, Zip, Word etc.)
+                        // Only apply tint for generic folder/file icons
+                        if (actualIconRes != R.drawable.ic_file_generic && actualIconRes != R.drawable.ic_doc_generic && actualIconRes != R.drawable.ic_root_folder) {
+                            subIcon.clearColorFilter()
+                        } else {
+                            // Apply sub-item specific colors for generic icons
+                            val subColor = when(item.type) {
+                                AnalysisItem.TYPE_STORAGE -> 0xFF2196F3.toInt() // Blue for folders
+                                AnalysisItem.TYPE_DUPLICATE -> 0xFFFFC107.toInt() // Amber for duplicates
+                                AnalysisItem.TYPE_LARGE_FILES -> 0xFFFF9800.toInt() // Orange for large files
+                                else -> 0xFF757575.toInt()
+                            }
+                            subIcon.setColorFilter(subColor, android.graphics.PorterDuff.Mode.SRC_IN)
+                        }
                     }
-                    subIcon.setColorFilter(subColor, android.graphics.PorterDuff.Mode.SRC_IN)
                 }
 
                 subView.setOnClickListener {
@@ -880,15 +905,7 @@ class AnalysisFragment : Fragment() {
     }
 
     private fun getFileIcon(name: String): Int {
-        val n = name.lowercase()
-        return when {
-            n.endsWith(".apk") -> R.drawable.ic_root_apps
-            n.endsWith(".mp4") || n.endsWith(".mkv") || n.endsWith(".avi") -> R.drawable.ic_root_video
-            n.endsWith(".mp3") || n.endsWith(".wav") || n.endsWith(".m4a") -> R.drawable.ic_root_audio
-            n.endsWith(".jpg") || n.endsWith(".png") || n.endsWith(".jpeg") -> R.drawable.ic_root_image
-            n.endsWith(".zip") || n.endsWith(".rar") || n.endsWith(".7z") -> R.drawable.ic_root_archive
-            else -> R.drawable.ic_root_document
-        }
+        return com.nextguidance.filesexplorer.filemanager.smartfiles.misc.IconUtils.getFileIconRes(name)
     }
 
     private fun handleCardClick(type: Int) {
@@ -896,7 +913,7 @@ class AnalysisFragment : Fragment() {
         when(type) {
             AnalysisItem.TYPE_STORAGE -> cachedData?.let { AnalysisDetailFragment.show(fm, "Internal Storage", it.storageFolders, null, null, null) }
             AnalysisItem.TYPE_DUPLICATE -> cachedData?.let { AnalysisDetailFragment.show(fm, "Duplicate Files", null, it.duplicateGroups, null, null) }
-            AnalysisItem.TYPE_LARGE_FILES -> LargeFilesFragment.show(fm)
+            AnalysisItem.TYPE_LARGE_FILES -> cachedData?.let { AnalysisDetailFragment.show(fm, "Large Files", null, null, it.largeFiles, null) }
             AnalysisItem.TYPE_APP_MANAGER -> cachedData?.let { AnalysisDetailFragment.show(fm, "App Manager", null, null, null, it.apps) }
         }
     }

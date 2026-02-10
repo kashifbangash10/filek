@@ -21,6 +21,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.bottomsheet.BottomSheetDialog
+import com.bumptech.glide.Glide
 import com.nextguidance.filesexplorer.filemanager.smartfiles.DocumentsActivity
 import com.nextguidance.filesexplorer.filemanager.smartfiles.R
 import kotlinx.coroutines.*
@@ -80,6 +81,7 @@ class LargeFilesFragment : Fragment() {
     override fun onResume() {
         super.onResume()
         (activity as? DocumentsActivity)?.let { act ->
+            act.setAnalysisMode(true, "Large Files")
             act.supportActionBar?.hide()
             act.findViewById<View>(R.id.banner_container)?.visibility = View.GONE
         }
@@ -485,28 +487,22 @@ class LargeFilesFragment : Fragment() {
                     ivCheckbox.setImageResource(R.drawable.ic_checkbox_unselected)
                 }
 
-                // Load Thumbnail
-                lifecycleScope.launch(Dispatchers.IO) {
-                    val file = File(item.fullPath)
-                    val ext = file.extension.lowercase()
-                    val bitmap = when {
-                        ext in listOf("jpg", "jpeg", "png", "webp", "gif") -> {
-                            val options = BitmapFactory.Options().apply { inSampleSize = 8 }
-                            BitmapFactory.decodeFile(item.fullPath, options)
-                        }
-                        ext in listOf("mp4", "mkv", "avi", "3gp") -> {
-                            ThumbnailUtils.createVideoThumbnail(item.fullPath, MediaStore.Video.Thumbnails.MICRO_KIND)
-                        }
-                        else -> null
-                    }
-                    
-                    withContext(Dispatchers.Main) {
-                        if (bitmap != null) {
-                            ivThumbnail.setImageBitmap(bitmap)
-                        } else {
-                            ivThumbnail.setImageResource(getFileIcon(item.name))
-                        }
-                    }
+                // Load Thumbnail/Icon using Glide
+                val actualIcon = getFileIcon(item.name)
+                val fileNameL = item.name.lowercase()
+                val isImage = fileNameL.endsWith(".jpg") || fileNameL.endsWith(".jpeg") || fileNameL.endsWith(".png") || fileNameL.endsWith(".gif") || fileNameL.endsWith(".webp")
+                val isVideo = fileNameL.endsWith(".mp4") || fileNameL.endsWith(".mkv") || fileNameL.endsWith(".avi") || fileNameL.endsWith(".3gp") || fileNameL.endsWith(".mov") || fileNameL.endsWith(".webm")
+
+                if (isImage || isVideo) {
+                    Glide.with(this@LargeFilesFragment)
+                        .load(item.fullPath)
+                        .centerCrop()
+                        .placeholder(actualIcon)
+                        .error(actualIcon)
+                        .into(ivThumbnail)
+                } else {
+                    ivThumbnail.setImageResource(actualIcon)
+                    ivThumbnail.scaleType = ImageView.ScaleType.CENTER
                 }
 
                 itemView.setOnClickListener { itemClickListener(position) }
@@ -533,13 +529,7 @@ class LargeFilesFragment : Fragment() {
         override fun getItemCount() = items.size
 
         private fun getFileIcon(name: String): Int {
-            val n = name.lowercase()
-            return when {
-                n.endsWith(".zip") || n.endsWith(".rar") || n.endsWith(".7z") -> R.drawable.ic_root_archive
-                n.endsWith(".apk") -> R.drawable.ic_root_apps
-                n.endsWith(".mp3") || n.endsWith(".wav") || n.endsWith(".m4a") -> R.drawable.ic_root_audio
-                else -> R.drawable.ic_root_document
-            }
+            return com.nextguidance.filesexplorer.filemanager.smartfiles.misc.IconUtils.getFileIconRes(name)
         }
     }
 }

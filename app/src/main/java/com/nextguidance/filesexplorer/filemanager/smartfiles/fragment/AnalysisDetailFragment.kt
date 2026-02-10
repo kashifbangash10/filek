@@ -24,6 +24,7 @@ import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentManager
+import com.bumptech.glide.Glide
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
@@ -166,7 +167,7 @@ class AnalysisDetailFragment : Fragment() {
     private var isCleanerMode = false
 
     private var isSelectionMode = false
-    private val selectedItems = mutableSetOf<DetailAdapter.DetailItem>()
+    private val selectedItems = mutableSetOf<DetailItem>()
     private var mActionMode: android.view.ActionMode? = null
 
     private val folderStack = Stack<File>()
@@ -279,7 +280,6 @@ class AnalysisDetailFragment : Fragment() {
             (activity as? DocumentsActivity)?.setActionMode(false)
         }
         (activity as? DocumentsActivity)?.let { act ->
-            act.setAnalysisMode(false)
             if (act.mClipboardFiles.isNotEmpty()) {
                 act.setPasteMode(false, null, null, false)
             }
@@ -290,6 +290,8 @@ class AnalysisDetailFragment : Fragment() {
     override fun onCreateOptionsMenu(menu: android.view.Menu, inflater: android.view.MenuInflater) {
         if (title == "Duplicate files") {
             inflater.inflate(R.menu.menu_analysis_duplicate, menu)
+        } else if (title == "Large Files") {
+            inflater.inflate(R.menu.menu_analysis_large_files, menu)
         }
         super.onCreateOptionsMenu(menu, inflater)
     }
@@ -297,6 +299,9 @@ class AnalysisDetailFragment : Fragment() {
     override fun onOptionsItemSelected(item: android.view.MenuItem): Boolean {
         if (item.itemId == R.id.action_smart_select) {
             performSmartSelect()
+            return true
+        } else if (item.itemId == R.id.action_select_all) {
+            adapter?.selectAll()
             return true
         }
         return super.onOptionsItemSelected(item)
@@ -338,22 +343,11 @@ class AnalysisDetailFragment : Fragment() {
                 return true
             } else {
                 isInFolderNavigation = false
-                // If we were at Internal Storage root, go back to Home tab
-                if (title == "Internal Storage" || title == "Storage manager" || arguments?.getBoolean(ARG_AUTO_INTERNAL, false) == true) {
-                    (activity as? DocumentsActivity)?.selectHomeTab()
-                    return true
-                }
                 title = arguments?.getString(ARG_TITLE) ?: "Analysis"
                 updateToolbarTitle()
                 loadData()
                 return true
             }
-        }
-        
-        // If we are at the root of "Internal Storage" or "Storage manager", go back to Home tab
-        if (title == "Internal Storage" || title == "Storage manager" || arguments?.getBoolean(ARG_AUTO_INTERNAL, false) == true) {
-            (activity as? DocumentsActivity)?.selectHomeTab()
-            return true
         }
         
         return false
@@ -374,7 +368,7 @@ class AnalysisDetailFragment : Fragment() {
                 return
             }
 
-            val items = mutableListOf<DetailAdapter.DetailItem>()
+            val items = mutableListOf<DetailItem>()
             var isDuplicateView = false
 
             when {
@@ -383,7 +377,7 @@ class AnalysisDetailFragment : Fragment() {
                     folders?.forEach { folder ->
                         val f = File(folder.path)
                         if (f.exists()) {
-                            items.add(DetailAdapter.DetailItem().apply {
+                            items.add(DetailItem().apply {
                                 name = folder.name
                                 path = folder.path
                                 sizeBytes = folder.size
@@ -411,7 +405,7 @@ class AnalysisDetailFragment : Fragment() {
                                 try {
                                     val f = File(filePath)
                                     if (f.exists()) {
-                                        items.add(DetailAdapter.DetailItem().apply {
+                                        items.add(DetailItem().apply {
                                             name = group.fileName
                                             path = getShortPath(filePath)
                                             sizeBytes = group.size
@@ -437,17 +431,16 @@ class AnalysisDetailFragment : Fragment() {
                         try {
                             val f = File(fileInfo.fullPath)
                             if (f.exists()) {
-                                items.add(DetailAdapter.DetailItem().apply {
+                                items.add(DetailItem().apply {
                                     name = fileInfo.name
                                     sizeBytes = fileInfo.size
                                     val fileName = fileInfo.name.lowercase()
                                     if (fileName.endsWith(".apk")) {
-                                        path = null
                                         subtitle = getFileDate(f)
                                     } else {
-                                        path = getShortPath(fileInfo.fullPath)
-                                        subtitle = null
+                                        subtitle = getShortPath(fileInfo.fullPath)
                                     }
+                                    path = getShortPath(fileInfo.fullPath)
                                     size = try { Formatter.formatFileSize(context, fileInfo.size) } catch(e: Exception) { "0 B" }
                                     file = f
                                     isFolder = false
@@ -462,7 +455,7 @@ class AnalysisDetailFragment : Fragment() {
                 args.containsKey(ARG_APPS) -> {
                     val apps = args.getSerializable(ARG_APPS) as? List<AnalysisFragment.AppItem>
                     apps?.forEach { app ->
-                        items.add(DetailAdapter.DetailItem().apply {
+                        items.add(DetailItem().apply {
                             name = app.name
                             path = app.packageName
                             sizeBytes = app.size
@@ -482,7 +475,7 @@ class AnalysisDetailFragment : Fragment() {
                         cache.storageFolders.forEach { folder ->
                             val f = File(folder.path)
                             if (f.exists()) {
-                                items.add(DetailAdapter.DetailItem().apply {
+                                items.add(DetailItem().apply {
                                     name = folder.name
                                     path = folder.path
                                     sizeBytes = folder.size
@@ -539,7 +532,7 @@ class AnalysisDetailFragment : Fragment() {
                             try {
                                 val f = File(filePath)
                                 if (f.exists()) {
-                                    items.add(DetailAdapter.DetailItem().apply {
+                                    items.add(DetailItem().apply {
                                         name = group.fileName
                                         path = getShortPath(filePath)
                                         sizeBytes = group.size
@@ -568,17 +561,16 @@ class AnalysisDetailFragment : Fragment() {
                         try {
                             val f = File(fileInfo.fullPath)
                             if (f.exists()) {
-                                items.add(DetailAdapter.DetailItem().apply {
+                                items.add(DetailItem().apply {
                                     name = fileInfo.name
                                     sizeBytes = fileInfo.size
                                     val fileName = fileInfo.name.lowercase()
                                     if (fileName.endsWith(".apk")) {
-                                        path = null
                                         subtitle = getFileDate(f)
                                     } else {
-                                        path = getShortPath(fileInfo.fullPath)
-                                        subtitle = null
+                                        subtitle = getShortPath(fileInfo.fullPath)
                                     }
+                                    path = getShortPath(fileInfo.fullPath)
                                     size = try { Formatter.formatFileSize(context, fileInfo.size) } catch(e: Exception) { "0 B" }
                                     file = f
                                     isFolder = false
@@ -597,7 +589,7 @@ class AnalysisDetailFragment : Fragment() {
                 val cache = AnalysisFragment.getCache()
                 if (cache != null && cache.isValid() && cache.apps.isNotEmpty()) {
                     cache.apps.forEach { app ->
-                        items.add(DetailAdapter.DetailItem().apply {
+                        items.add(DetailItem().apply {
                             name = app.name
                             path = app.packageName
                             sizeBytes = app.size
@@ -663,7 +655,7 @@ private fun startAnalysisScan() {
         }
     }
 }
-    private fun handleItemClick(item: DetailAdapter.DetailItem) {
+    private fun handleItemClick(item: DetailItem) {
         // If selection mode is active, the adapter handles it internally.
         // We only handle opening files/apps here when not selecting.
 
@@ -676,7 +668,7 @@ private fun startAnalysisScan() {
         }
     }
 
-    private fun handleItemLongClick(item: DetailAdapter.DetailItem) {
+    private fun handleItemLongClick(item: DetailItem) {
         if (isCleanerMode || isSelectionMode) {
             adapter?.toggleSelection(item)
         } else {
@@ -684,7 +676,7 @@ private fun startAnalysisScan() {
         }
     }
     
-    private fun startSelectionMode(initialItem: DetailAdapter.DetailItem) {
+    private fun startSelectionMode(initialItem: DetailItem) {
         isSelectionMode = true
         val act = activity as? DocumentsActivity ?: return
         
@@ -1083,7 +1075,7 @@ private fun startAnalysisScan() {
                     val cache = AnalysisFragment.getCache()
                     val currentPath = folder.absolutePath
                     val items = withContext(Dispatchers.IO) {
-                        val result = mutableListOf<DetailAdapter.DetailItem>()
+                        val result = mutableListOf<DetailItem>()
                         
                         val act = activity as? DocumentsActivity
                         val isInPasteMode = act != null && act.mClipboardFiles.isNotEmpty()
@@ -1094,7 +1086,7 @@ private fun startAnalysisScan() {
                                 if (isInPasteMode && !file.isDirectory) return@forEach
                                 
                                 val absPath = file.absolutePath
-                                result.add(DetailAdapter.DetailItem().apply {
+                                result.add(DetailItem().apply {
                                     name = file.name
                                     path = getShortPath(absPath)
                                     this.file = file
@@ -1359,16 +1351,7 @@ private fun startAnalysisScan() {
     }
 
     private fun getFileIcon(fileName: String): Int {
-        val name = fileName.lowercase()
-        return when {
-            name.endsWith(".zip") || name.endsWith(".rar") || name.endsWith(".7z") || name.endsWith(".tar") || name.endsWith(".gz") -> R.drawable.ic_root_archive
-            name.endsWith(".mp4") || name.endsWith(".avi") || name.endsWith(".mkv") || name.endsWith(".mov") || name.endsWith(".webm") || name.endsWith(".3gp") -> R.drawable.ic_root_video
-            name.endsWith(".jpg") || name.endsWith(".jpeg") || name.endsWith(".png") || name.endsWith(".gif") || name.endsWith(".webp") || name.endsWith(".heic") -> R.drawable.ic_root_image
-            name.endsWith(".mp3") || name.endsWith(".wav") || name.endsWith(".m4a") || name.endsWith(".flac") || name.endsWith(".aac") -> R.drawable.ic_root_audio
-            name.endsWith(".pdf") || name.endsWith(".doc") || name.endsWith(".docx") || name.endsWith(".txt") || name.endsWith(".xls") || name.endsWith(".xlsx") -> R.drawable.ic_root_document
-            name.endsWith(".apk") -> R.drawable.ic_root_apps
-            else -> R.drawable.ic_root_document
-        }
+        return com.nextguidance.filesexplorer.filemanager.smartfiles.misc.IconUtils.getFileIconRes(fileName)
     }
 
     private fun getFolderIcon(folderName: String): Int {
@@ -1446,7 +1429,22 @@ private fun startAnalysisScan() {
         }
     }
 
-    private class DetailAdapter(
+    class DetailItem {
+        var name: String? = null
+        var path: String? = null
+        var size: String? = null
+        var sizeBytes: Long = 0
+        var subtitle: String? = null
+        var packageName: String? = null
+        var isFolder = false
+        var isSelectable = false
+        var isApp = false
+        var file: File? = null
+        var icon = 0
+        var iconColor = 0
+    }
+
+    private inner class DetailAdapter(
         private var items: List<DetailItem>,
         private var showCheckboxes: Boolean,
         private val scope: CoroutineScope,
@@ -1535,6 +1533,14 @@ private fun startAnalysisScan() {
              updateSelection()
         }
         
+        fun selectAll() {
+            if (itemsList.isEmpty()) return
+            if (!showCheckboxes) {
+                startSelectionMode(itemsList[0])
+            }
+            toggleSelectAll()
+        }
+        
         fun getSelectedItemsSet(): Set<DetailItem> {
              return selectedPositions.mapNotNull { if (it < itemsList.size) itemsList[it] else null }.toSet()
         }
@@ -1613,52 +1619,31 @@ private fun startAnalysisScan() {
                 } else {
                     item.file?.let { file ->
                         val fileName = file.name.lowercase()
-                        when {
-                            isVideoFile(fileName) -> {
-                                scope.launch(Dispatchers.IO) {
-                                    val thumb = ThumbnailUtils.createVideoThumbnail(file.absolutePath, MediaStore.Video.Thumbnails.MINI_KIND)
+                        val isImage = isImageFile(fileName)
+                        val isVideo = isVideoFile(fileName)
+                        
+                        if (isImage || isVideo) {
+                            Glide.with(itemView.context)
+                                .load(file)
+                                .centerCrop()
+                                .placeholder(item.icon)
+                                .error(item.icon)
+                                .into(icon)
+                            icon.clearColorFilter()
+                        } else if (fileName.endsWith(".apk")) {
+                            scope.launch(Dispatchers.IO) {
+                                val pm = itemView.context.packageManager
+                                val pkgInfo = pm.getPackageArchiveInfo(file.absolutePath, 0)
+                                pkgInfo?.applicationInfo?.let { appInfo ->
+                                    appInfo.sourceDir = file.absolutePath
+                                    appInfo.publicSourceDir = file.absolutePath
+                                    val apkIcon = appInfo.loadIcon(pm)
                                     withContext(Dispatchers.Main) {
-                                        thumb?.let {
-                                            icon.setImageBitmap(it)
-                                            icon.clearColorFilter()
-                                            icon.scaleType = ImageView.ScaleType.CENTER_CROP
-                                        }
+                                        icon.setImageDrawable(apkIcon)
+                                        icon.clearColorFilter()
+                                        icon.scaleType = ImageView.ScaleType.CENTER
                                     }
                                 }
-                            }
-                            isImageFile(fileName) -> {
-                                scope.launch(Dispatchers.IO) {
-                                    val options = BitmapFactory.Options().apply { inSampleSize = 4 }
-                                    val bitmap = BitmapFactory.decodeFile(file.absolutePath, options)
-                                    bitmap?.let {
-                                        val thumb = ThumbnailUtils.extractThumbnail(it, 120, 120)
-                                        withContext(Dispatchers.Main) {
-                                            icon.setImageBitmap(thumb)
-                                            icon.clearColorFilter()
-                                            icon.scaleType = ImageView.ScaleType.CENTER_CROP
-                                        }
-                                        if (it != thumb) it.recycle()
-                                    }
-                                }
-                            }
-                            fileName.endsWith(".apk") -> {
-                                scope.launch(Dispatchers.IO) {
-                                    val pm = itemView.context.packageManager
-                                    val pkgInfo = pm.getPackageArchiveInfo(file.absolutePath, 0)
-                                    pkgInfo?.applicationInfo?.let { appInfo ->
-                                        appInfo.sourceDir = file.absolutePath
-                                        appInfo.publicSourceDir = file.absolutePath
-                                        val apkIcon = appInfo.loadIcon(pm)
-                                        withContext(Dispatchers.Main) {
-                                            icon.setImageDrawable(apkIcon)
-                                            icon.clearColorFilter()
-                                            icon.scaleType = ImageView.ScaleType.CENTER
-                                        }
-                                    }
-                                }
-                            }
-                            else -> {
-                                // Already set default icon above
                             }
                         }
                     }
@@ -1729,19 +1714,5 @@ private fun startAnalysisScan() {
             return selectedPositions.mapNotNull { pos -> if (pos.toInt() < itemsList.size) itemsList[pos.toInt()].file else null }
         }
 
-        class DetailItem {
-            var name: String? = null
-            var path: String? = null
-            var size: String? = null
-            var sizeBytes: Long = 0
-            var subtitle: String? = null
-            var packageName: String? = null
-            var isFolder = false
-            var isSelectable = false
-            var isApp = false
-            var file: File? = null
-            var icon = 0
-            var iconColor = 0
-        }
     }
 }
