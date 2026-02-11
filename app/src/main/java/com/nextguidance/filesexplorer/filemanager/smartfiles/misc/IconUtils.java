@@ -60,15 +60,12 @@ public class IconUtils {
     static {
         int icon;
 
-
-        icon = R.drawable.ic_category_apps;
+        icon = R.drawable.ic_doc_apk;
         add("application/vnd.android.package-archive", icon);
-
 
         icon = R.drawable.ic_doc_audio;
         add("application/ogg", icon);
         add("application/x-flac", icon);
-
 
         icon = R.drawable.ic_doc_certificate;
         add("application/pgp-keys", icon);
@@ -81,7 +78,6 @@ public class IconUtils {
         add("application/x-pkcs7-certificates", icon);
         add("application/x-pkcs7-mime", icon);
         add("application/x-pkcs7-signature", icon);
-
 
         icon = R.drawable.ic_doc_codes;
         add("application/rdf+xml", icon);
@@ -114,7 +110,7 @@ public class IconUtils {
         add("application/x-javascript", icon);
 
 
-        icon = R.drawable.ic_category_archives;
+        icon = R.drawable.ic_doc_archive;
         add("application/mac-binhex40", icon);
         add("application/rar", icon);
         add("application/zip", icon);
@@ -161,7 +157,7 @@ public class IconUtils {
         add("application/vnd.sun.xml.draw.template", icon);
 
 
-        icon = R.drawable.ic_file_pdf;
+        icon = R.drawable.ic_doc_pdf;
         add("application/pdf", icon);
 
 
@@ -201,19 +197,19 @@ public class IconUtils {
         add("application/x-shockwave-flash", icon);
 
 
-        icon = R.drawable.ic_file_word;
+        icon = R.drawable.ic_doc_word;
         add("application/msword", icon);
         add("application/vnd.openxmlformats-officedocument.wordprocessingml.document", icon);
         add("application/vnd.openxmlformats-officedocument.wordprocessingml.template", icon);
 
 
-        icon = R.drawable.ic_file_excel;
+        icon = R.drawable.ic_doc_excel;
         add("application/vnd.ms-excel", icon);
         add("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", icon);
         add("application/vnd.openxmlformats-officedocument.spreadsheetml.template", icon);
 
 
-        icon = R.drawable.ic_file_ppt;
+        icon = R.drawable.ic_doc_powerpoint;
         add("application/vnd.ms-powerpoint", icon);
         add("application/vnd.openxmlformats-officedocument.presentationml.presentation", icon);
         add("application/vnd.openxmlformats-officedocument.presentationml.template", icon);
@@ -308,7 +304,7 @@ public class IconUtils {
             if (mode == DocumentsActivity.State.MODE_GRID) {
                 return ContextCompat.getDrawable(context, R.drawable.ic_grid_folder);
             } else {
-                return ContextCompat.getDrawable(context, R.drawable.ic_doc_folder);
+                return ContextCompat.getDrawable(context, R.drawable.ic_grid_folder);
             }
         }
 
@@ -492,22 +488,22 @@ public class IconUtils {
     }
 
     public static int getFileIconRes(String fileName) {
-        if (fileName == null) return R.drawable.ic_file_generic;
+        if (fileName == null) return R.drawable.ic_doc_generic;
         String n = fileName.toLowerCase();
-        if (n.endsWith(".pdf")) return R.drawable.ic_file_pdf;
-        if (n.endsWith(".xls") || n.endsWith(".xlsx") || n.endsWith(".csv")) return R.drawable.ic_file_excel;
-        if (n.endsWith(".doc") || n.endsWith(".docx")) return R.drawable.ic_file_word;
-        if (n.endsWith(".ppt") || n.endsWith(".pptx")) return R.drawable.ic_file_ppt;
-        if (n.endsWith(".txt") || n.endsWith(".log") || n.endsWith(".conf")) return R.drawable.ic_file_txt;
-        if (n.endsWith(".xml") || n.endsWith(".html") || n.endsWith(".htm") || n.endsWith(".json") || n.endsWith(".js") || n.endsWith(".py") || n.endsWith(".php")) return R.drawable.ic_file_xml;
-        if (n.endsWith(".zip") || n.endsWith(".rar") || n.endsWith(".7z") || n.endsWith(".tar") || n.endsWith(".gz")) return R.drawable.ic_category_archives;
-        if (n.endsWith(".apk") || n.endsWith(".aab")) return R.drawable.ic_category_apps;
-        if (n.endsWith(".psd") || n.endsWith(".ai") || n.endsWith(".eps")) return R.drawable.ic_file_image;
-        if (n.endsWith(".mp3") || n.endsWith(".wav") || n.endsWith(".m4a") || n.endsWith(".flac")) return R.drawable.ic_category_audio;
-        if (n.endsWith(".mp4") || n.endsWith(".mkv") || n.endsWith(".avi") || n.endsWith(".3gp") || n.endsWith(".mov") || n.endsWith(".webm")) return R.drawable.ic_category_videos;
-        if (n.endsWith(".jpg") || n.endsWith(".jpeg") || n.endsWith(".png") || n.endsWith(".gif") || n.endsWith(".webp")) return R.drawable.ic_category_images;
+        if (n.endsWith(".pdf")) return R.drawable.ic_doc_pdf;
+        if (n.endsWith(".xls") || n.endsWith(".xlsx") || n.endsWith(".csv")) return R.drawable.ic_doc_excel;
+        if (n.endsWith(".doc") || n.endsWith(".docx")) return R.drawable.ic_doc_word;
+        if (n.endsWith(".ppt") || n.endsWith(".pptx")) return R.drawable.ic_doc_powerpoint;
+        if (n.endsWith(".txt") || n.endsWith(".log") || n.endsWith(".conf")) return R.drawable.ic_doc_text;
+        if (n.endsWith(".xml") || n.endsWith(".html") || n.endsWith(".htm") || n.endsWith(".json") || n.endsWith(".js") || n.endsWith(".py") || n.endsWith(".php")) return R.drawable.ic_doc_codes;
+        if (n.endsWith(".zip") || n.endsWith(".rar") || n.endsWith(".7z") || n.endsWith(".tar") || n.endsWith(".gz")) return R.drawable.ic_doc_archive;
+        if (n.endsWith(".apk") || n.endsWith(".aab")) return R.drawable.ic_doc_apk;
+        if (n.endsWith(".psd") || n.endsWith(".ai") || n.endsWith(".eps")) return R.drawable.ic_doc_image;
+        if (n.endsWith(".mp3") || n.endsWith(".wav") || n.endsWith(".m4a") || n.endsWith(".flac")) return R.drawable.ic_doc_audio;
+        if (n.endsWith(".mp4") || n.endsWith(".mkv") || n.endsWith(".avi") || n.endsWith(".3gp") || n.endsWith(".mov") || n.endsWith(".webm")) return R.drawable.ic_doc_video;
+        if (n.endsWith(".jpg") || n.endsWith(".jpeg") || n.endsWith(".png") || n.endsWith(".gif") || n.endsWith(".webp")) return R.drawable.ic_doc_image;
 
-        return R.drawable.ic_file_generic;
+        return R.drawable.ic_doc_generic;
     }
 
     private static Drawable getDrawable(Context context, int drawableId){

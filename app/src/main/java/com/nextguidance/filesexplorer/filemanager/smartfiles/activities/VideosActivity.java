@@ -89,8 +89,10 @@ public class VideosActivity extends AppCompatActivity {
             public boolean onNavigationItemSelected(@NonNull MenuItem item) {
                 int id = item.getItemId();
                 if (id == R.id.nav_home) {
-                    finishAffinity();
-                    startActivity(new Intent(VideosActivity.this, SplashActivity.class));
+                    Intent intent = new Intent(VideosActivity.this, DocumentsActivity.class);
+                    intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+                    startActivity(intent);
+                    finish();
                     return true;
                 } else if (id == R.id.nav_files) {
                     Intent intent = new Intent(VideosActivity.this, DocumentsActivity.class);

@@ -106,8 +106,10 @@ public class FileDocumentsActivity extends AppCompatActivity {
         bottomNavigation.setOnNavigationItemSelectedListener(item -> {
             int id = item.getItemId();
             if (id == R.id.nav_home) {
-                finishAffinity();
-                startActivity(new Intent(FileDocumentsActivity.this, SplashActivity.class));
+                Intent intent = new Intent(FileDocumentsActivity.this, DocumentsActivity.class);
+                intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+                startActivity(intent);
+                finish();
                 return true;
             } else if (id == R.id.nav_files) {
                 return true;

@@ -20,18 +20,7 @@ public abstract class DirectoryFragmentFlavour extends RecyclerFragment {
     public static final int AD_POSITION = 5;
 
     public void loadNativeAds(final DirectoryResult result) {
-        int cursorCount = result.cursor != null ? result.cursor.getCount() : 0;
-        if (cursorCount <= 5) {
-            showData(result);
-            return;
-        }
-
-        Log.e("result.mode", "" + result.mode);
-        String appUnitId = result.mode == MODE_GRID ? getString(R.string.admob_native) : getString(R.string.admob_native);
-        Log.e("appUnitId", "" + appUnitId);
-
-        insertNativeAds(result);
-
+        // Disable native ads in file lists to prevent "AdMob native ad validator" popup from appearing everywhere
         showData(result);
     }
 

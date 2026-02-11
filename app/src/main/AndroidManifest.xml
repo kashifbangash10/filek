@@ -182,7 +182,7 @@
 
         <activity
             android:name="com.nextguidance.filesexplorer.filemanager.smartfiles.activities.VideoPlayerActivity"
-            android:theme="@style/Theme.AppCompat.NoActionBar"
+            android:theme="@style/ViewerTheme"
             android:maxAspectRatio="2.4"
             android:resizeableActivity="true"
             android:configChanges="orientation|screenSize|keyboardHidden|smallestScreenSize|screenLayout" 
@@ -190,12 +190,12 @@
 
         <activity
             android:name="com.nextguidance.filesexplorer.filemanager.smartfiles.activities.ImageViewerActivity"
-            android:theme="@style/Theme.AppCompat.NoActionBar"
+            android:theme="@style/ViewerTheme"
             android:exported="false" />
 
         <activity
             android:name="com.nextguidance.filesexplorer.filemanager.smartfiles.activities.DocumentViewerActivity"
-            android:theme="@style/Theme.AppCompat.Light.NoActionBar"
+            android:theme="@style/ViewerTheme.Light"
             android:exported="true" />
 
         <activity
@@ -235,7 +235,7 @@
 
         <activity
             android:name="com.nextguidance.filesexplorer.filemanager.smartfiles.activities.PdfViewerActivity"
-            android:theme="@style/Theme.AppCompat.NoActionBar"
+            android:theme="@style/ViewerTheme"
             android:exported="false" />
 
         <!-- Video Player Alias -->

@@ -105,6 +105,7 @@ public class HomeFragment extends RecyclerFragment implements HomeAdapter.OnItem
     private BaseActivity mActivity;
     private IconHelper mIconHelper;
     private ArrayList<CommonInfo> mainData;
+    private static ArrayList<CommonInfo> sCachedShortcutsData;
     private ArrayList<CommonInfo> shortcutsData;
     private HomeAdapter mAdapter;
     private RootInfo processRoot;
@@ -524,7 +525,9 @@ public class HomeFragment extends RecyclerFragment implements HomeAdapter.OnItem
         @Override
         protected void onPreExecute() {
             super.onPreExecute();
-            setListShown(false);
+            if (sCachedShortcutsData == null || sCachedShortcutsData.isEmpty()) {
+                setListShown(false);
+            }
         }
 
         @Override
@@ -709,6 +712,7 @@ public class HomeFragment extends RecyclerFragment implements HomeAdapter.OnItem
             super.onPostExecute(result);
             if (!Utils.isActivityAlive(getActivity())) return;
 
+            sCachedShortcutsData = result;
             shortcutsData = result;
 
             // Adapter ko data dein
@@ -912,6 +916,12 @@ public class HomeFragment extends RecyclerFragment implements HomeAdapter.OnItem
 
         // Storage Cards ka data set karein
         getMainData();
+
+        // Use cached data for immediate display if available
+        if (sCachedShortcutsData != null && !sCachedShortcutsData.isEmpty()) {
+            mAdapter.setData(sCachedShortcutsData);
+            setListShown(true);
+        }
 
         // Background task shuru karein jo sizes calculate karega
         new LoadCategorySizesTask(getActivity()).execute();

@@ -43,6 +43,16 @@ public class JunkCleaningActivity extends AppCompatActivity {
     private ExecutorService scanExecutor = Executors.newSingleThreadExecutor();
     private boolean isScanning = false;
     private InterstitialAd mInterstitialAd;
+    private long lastPathUpdateTime = 0;
+    private long lastJunkFlushTime = 0;
+    private final List<JunkInfo> bufferedJunk = new ArrayList<>();
+
+    private static class JunkInfo {
+        String category;
+        File file;
+        long size;
+        JunkInfo(String c, File f, long s) { category = c; file = f; size = s; }
+    }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -137,10 +147,14 @@ public class JunkCleaningActivity extends AppCompatActivity {
         if (isScanning) return;
         isScanning = true;
         totalJunkInBytes = 0;
+        bufferedJunk.clear();
         
         scanExecutor.execute(() -> {
             File root = Environment.getExternalStorageDirectory();
             scanDirectory(root);
+            
+            // Flush remaining items
+            flushJunkBuffer();
             
             handler.post(() -> {
                 isScanning = false;
@@ -173,7 +187,11 @@ public class JunkCleaningActivity extends AppCompatActivity {
 
         for (File file : files) {
             final String path = file.getAbsolutePath();
-            handler.post(() -> tvCurrentPath.setText(path));
+            long currentTime = System.currentTimeMillis();
+            if (currentTime - lastPathUpdateTime > 60) {
+                lastPathUpdateTime = currentTime;
+                handler.post(() -> tvCurrentPath.setText(path));
+            }
 
             if (file.isDirectory()) {
                 // Check for Empty Folders (Truly empty)
@@ -223,56 +241,75 @@ public class JunkCleaningActivity extends AppCompatActivity {
         long size = file.isDirectory() ? getFolderSize(file) : file.length();
         if (size == 0) return;
 
-        handler.post(() -> {
-            for (JunkItem item : junkItems) {
-                if (item.getName().equals(category)) {
-                    totalJunkInBytes += size;
-                    
-                    // Update category size
-                    long currentCatSize = parseSizeToBytes(item.getSize()) + size;
-                    item.setSize(formatSize(currentCatSize));
-                    item.setChecked(true);
+        bufferedJunk.add(new JunkInfo(category, file, size));
 
-                    // Add to sub-items with proper icons and colors
-                    int icon = R.drawable.ic_root_document;
-                    int tint = 0;
-                    
-                    switch (category) {
-                        case "App cache":
-                            icon = R.drawable.ic_root_apps;
-                            tint = 0xFF2196F3; // Blue
-                            break;
-                        case "Residual junk":
-                            icon = R.drawable.ic_root_document;
-                            tint = 0xFFFF9800; // Orange
-                            break;
-                        case "System junk":
-                            icon = R.drawable.ic_root_document;
-                            tint = 0xFFF44336; // Red
-                            break;
-                        case "Empty folders":
-                            icon = R.drawable.ic_root_folder;
-                            tint = 0xFF9E9E9E; // Grey
-                            break;
-                        case "AD junk":
-                            icon = R.drawable.ic_root_archive;
-                            tint = 0xFF9C27B0; // Purple
-                            break;
-                        case "Apks":
-                            icon = R.drawable.ic_root_apps; // Android robot icon
-                            tint = 0xFF4CAF50; // Green
-                            break;
-                    }
-                    
-                    item.getSubItems().add(new JunkItem.SubJunkItem(file.getName(), formatSize(size), file.getAbsolutePath(), icon, tint));
-                    
-                    tvTotalValue.setText(formatSizeOnlyNumber(totalJunkInBytes));
-                    tvTotalUnit.setText(formatSizeOnlyUnit(totalJunkInBytes));
-                    adapter.notifyDataSetChanged();
-                    break;
-                }
+        long currentTime = System.currentTimeMillis();
+        if (bufferedJunk.size() > 20 || currentTime - lastJunkFlushTime > 300) {
+            flushJunkBuffer();
+            lastJunkFlushTime = currentTime;
+        }
+    }
+
+    private void flushJunkBuffer() {
+        if (bufferedJunk.isEmpty()) return;
+        List<JunkInfo> toAdd = new ArrayList<>(bufferedJunk);
+        bufferedJunk.clear();
+
+        handler.post(() -> {
+            for (JunkInfo info : toAdd) {
+                updateJunkItemUI(info);
             }
+            tvTotalValue.setText(formatSizeOnlyNumber(totalJunkInBytes));
+            tvTotalUnit.setText(formatSizeOnlyUnit(totalJunkInBytes));
+            adapter.notifyDataSetChanged();
         });
+    }
+
+    private void updateJunkItemUI(JunkInfo info) {
+        for (JunkItem item : junkItems) {
+            if (item.getName().equals(info.category)) {
+                totalJunkInBytes += info.size;
+                
+                // Update category size
+                long currentCatSize = parseSizeToBytes(item.getSize()) + info.size;
+                item.setSize(formatSize(currentCatSize));
+                item.setChecked(true);
+
+                // Add to sub-items with proper icons and colors
+                int icon = R.drawable.ic_root_document;
+                int tint = 0;
+                
+                switch (info.category) {
+                    case "App cache":
+                        icon = R.drawable.ic_root_apps;
+                        tint = 0xFF2196F3; // Blue
+                        break;
+                    case "Residual junk":
+                        icon = R.drawable.ic_root_document;
+                        tint = 0xFFFF9800; // Orange
+                        break;
+                    case "System junk":
+                        icon = R.drawable.ic_root_document;
+                        tint = 0xFFF44336; // Red
+                        break;
+                    case "Empty folders":
+                        icon = R.drawable.ic_root_folder;
+                        tint = 0xFF9E9E9E; // Grey
+                        break;
+                    case "AD junk":
+                        icon = R.drawable.ic_root_archive;
+                        tint = 0xFF9C27B0; // Purple
+                        break;
+                    case "Apks":
+                        icon = R.drawable.ic_root_apps; // Android robot icon
+                        tint = 0xFF4CAF50; // Green
+                        break;
+                }
+                
+                item.getSubItems().add(new JunkItem.SubJunkItem(info.file.getName(), formatSize(info.size), info.file.getAbsolutePath(), icon, tint));
+                break;
+            }
+        }
     }
 
     private long getFolderSize(File folder) {
