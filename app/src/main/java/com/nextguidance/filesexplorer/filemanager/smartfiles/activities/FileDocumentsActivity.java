@@ -101,6 +101,26 @@ public class FileDocumentsActivity extends AppCompatActivity {
         loadBannerAd();
     }
 
+    private View selectionBar;
+
+    public void setActionMode(boolean actionMode) {
+        if (bottomNavigation == null) bottomNavigation = findViewById(R.id.bottom_navigation);
+        if (selectionBar == null) selectionBar = findViewById(R.id.selection_actions);
+        
+        if (actionMode) {
+            bottomNavigation.setVisibility(View.GONE);
+            if (selectionBar != null) selectionBar.setVisibility(View.VISIBLE);
+        } else {
+            bottomNavigation.setVisibility(View.VISIBLE);
+            if (selectionBar != null) selectionBar.setVisibility(View.GONE);
+        }
+    }
+
+    public View getSelectionBar() {
+        if (selectionBar == null) selectionBar = findViewById(R.id.selection_actions);
+        return selectionBar;
+    }
+
     private void setupBottomNav() {
         bottomNavigation.setSelectedItemId(R.id.nav_home);
         bottomNavigation.setOnNavigationItemSelectedListener(item -> {

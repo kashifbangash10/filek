@@ -23,6 +23,17 @@
                 android:layout_centerInParent="true"
                 android:src="@drawable/ic_root_audio"
                 app:tint="#FF9800" />
+            
+            <ImageView
+                android:id="@+id/iv_check"
+                android:layout_width="24dp"
+                android:layout_height="24dp"
+                android:layout_alignParentEnd="true"
+                android:layout_alignParentTop="true"
+                android:layout_margin="8dp"
+                android:src="@drawable/ic_check_circle_blue"
+                android:background="@drawable/bg_circle_white"
+                android:visibility="gone" />
         </RelativeLayout>
 
         <RelativeLayout

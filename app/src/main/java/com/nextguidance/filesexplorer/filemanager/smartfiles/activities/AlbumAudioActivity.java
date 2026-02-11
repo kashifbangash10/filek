@@ -2,6 +2,7 @@ package com.nextguidance.filesexplorer.filemanager.smartfiles.activities;
 
 import android.content.ContentResolver;
 import android.content.Context;
+import android.content.Intent;
 import android.database.Cursor;
 import android.graphics.Color;
 import android.net.Uri;
@@ -10,21 +11,30 @@ import android.provider.MediaStore;
 import android.text.format.DateFormat;
 import android.text.format.Formatter;
 import android.view.LayoutInflater;
+import android.view.Menu;
 import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.CheckBox;
 import android.widget.ImageView;
 import android.widget.TextView;
+import android.widget.Toast;
+
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.appcompat.view.ActionMode;
+import androidx.appcompat.widget.PopupMenu;
 import androidx.appcompat.widget.Toolbar;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
+
 import com.nextguidance.filesexplorer.filemanager.smartfiles.R;
 import com.nextguidance.filesexplorer.filemanager.smartfiles.dialogs.AudioPlayerBottomSheet;
+import com.nextguidance.filesexplorer.filemanager.smartfiles.misc.FileUtils;
 import com.nextguidance.filesexplorer.filemanager.smartfiles.model.AudioInfo;
+
+import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -35,6 +45,8 @@ public class AlbumAudioActivity extends AppCompatActivity {
     private List<AudioInfo> audioList = new ArrayList<>();
     private String folderPath;
     private String folderName;
+    private ActionMode actionMode;
+    private View selectionBar;
 
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
@@ -54,31 +66,203 @@ public class AlbumAudioActivity extends AppCompatActivity {
         }
 
         recyclerView = findViewById(R.id.recycler_view);
+        selectionBar = findViewById(R.id.selection_actions);
         recyclerView.setLayoutManager(new LinearLayoutManager(this));
 
         adapter = new AudioAdapter(this, audioList);
+        
+        adapter.setOnItemClickListener(position -> {
+            if (actionMode != null) {
+                toggleSelection(position);
+            } else {
+                AudioInfo audio = audioList.get(position);
+                AudioPlayerBottomSheet playerSheet = new AudioPlayerBottomSheet(audio);
+                playerSheet.show(getSupportFragmentManager(), "AudioPlayer");
+            }
+        });
+
+        adapter.setOnItemLongClickListener(position -> {
+            if (actionMode == null) {
+                actionMode = startSupportActionMode(actionModeCallback);
+            }
+            toggleSelection(position);
+        });
+
         recyclerView.setAdapter(adapter);
 
         loadAudioFromFolder();
     }
 
+    private void toggleSelection(int position) {
+        adapter.toggleSelection(position);
+        int count = adapter.getSelectedCount();
+        if (count == 0) {
+            actionMode.finish();
+        } else {
+            actionMode.setTitle(count + " Selected");
+            actionMode.invalidate();
+        }
+    }
+
+    private ActionMode.Callback actionModeCallback = new ActionMode.Callback() {
+        @Override
+        public boolean onCreateActionMode(ActionMode mode, Menu menu) {
+            mode.getMenuInflater().inflate(R.menu.menu_analysis_selection, menu);
+            adapter.setSelectionMode(true);
+            if (selectionBar != null) selectionBar.setVisibility(View.VISIBLE);
+            return true;
+        }
+
+        @Override
+        public boolean onPrepareActionMode(ActionMode mode, Menu menu) {
+            setupBottomBar(mode);
+            updateSelectAllIconState(mode);
+            return true;
+        }
+
+        @Override
+        public boolean onActionItemClicked(ActionMode mode, MenuItem item) {
+            if (item.getItemId() == R.id.action_select_all) {
+                if (adapter.getSelectedCount() == adapter.getItemCount()) {
+                    adapter.clearSelection();
+                } else {
+                    adapter.selectAll();
+                }
+                int count = adapter.getSelectedCount();
+                if (count == 0) mode.finish();
+                else {
+                    mode.setTitle(count + " Selected");
+                    updateSelectAllIconState(mode);
+                }
+                return true;
+            }
+            return false;
+        }
+
+        @Override
+        public void onDestroyActionMode(ActionMode mode) {
+            adapter.clearSelection();
+            actionMode = null;
+            if (selectionBar != null) selectionBar.setVisibility(View.GONE);
+        }
+    };
+
+    private void updateSelectAllIconState(ActionMode mode) {
+        MenuItem selectAll = mode.getMenu().findItem(R.id.action_select_all);
+        if (selectAll != null && selectAll.getIcon() != null) {
+            if (adapter.getSelectedCount() == adapter.getItemCount()) selectAll.getIcon().setAlpha(255);
+            else selectAll.getIcon().setAlpha(130);
+        }
+    }
+
+    private void setupBottomBar(ActionMode mode) {
+        if (selectionBar == null) return;
+        View copy = selectionBar.findViewById(R.id.action_copy);
+        View move = selectionBar.findViewById(R.id.action_move);
+        View rename = selectionBar.findViewById(R.id.action_rename);
+        View delete = selectionBar.findViewById(R.id.action_delete);
+        View more = selectionBar.findViewById(R.id.action_more);
+
+        View.OnClickListener listener = v -> {
+            int id = v.getId();
+            if (id == R.id.action_delete) {
+                deleteSelectedAudio();
+                mode.finish();
+            } else if (id == R.id.action_rename) {
+                if (adapter.getSelectedCount() == 1) showRenameDialog(adapter.getSelectedItems().get(0));
+                else Toast.makeText(this, "Select only one song", Toast.LENGTH_SHORT).show();
+            } else if (id == R.id.action_more) {
+                showMoreOptions(v);
+            } else {
+                Toast.makeText(this, "Not implemented yet", Toast.LENGTH_SHORT).show();
+                mode.finish();
+            }
+        };
+
+        copy.setOnClickListener(listener);
+        move.setOnClickListener(listener);
+        rename.setOnClickListener(listener);
+        delete.setOnClickListener(listener);
+        more.setOnClickListener(listener);
+        
+        rename.setAlpha(adapter.getSelectedCount() == 1 ? 1.0f : 0.5f);
+        rename.setEnabled(adapter.getSelectedCount() == 1);
+    }
+
+    private void deleteSelectedAudio() {
+        List<AudioInfo> selected = adapter.getSelectedItems();
+        new AlertDialog.Builder(this)
+            .setTitle("Delete " + selected.size() + " song(s)?")
+            .setMessage("Are you sure you want to delete these audio files?")
+            .setPositiveButton("Delete", (dialog, which) -> {
+                for (AudioInfo audio : selected) {
+                    File file = new File(audio.path);
+                    if (FileUtils.deleteFile(file)) {
+                        FileUtils.removeMediaStore(this, file);
+                    }
+                }
+                loadAudioFromFolder();
+            })
+            .setNegativeButton("Cancel", null)
+            .show();
+    }
+
+    private void showRenameDialog(AudioInfo audio) {
+        android.widget.EditText input = new android.widget.EditText(this);
+        input.setText(audio.displayName);
+        new AlertDialog.Builder(this)
+            .setTitle("Rename Song").setView(input)
+            .setPositiveButton("Rename", (dialog, which) -> {
+                String newName = input.getText().toString();
+                if (!newName.isEmpty()) {
+                    File oldFile = new File(audio.path);
+                    File newFile = new File(oldFile.getParent(), newName);
+                    if (oldFile.renameTo(newFile)) {
+                        FileUtils.updateMediaStore(this, newFile.getAbsolutePath());
+                        FileUtils.removeMediaStore(this, oldFile);
+                        loadAudioFromFolder();
+                    }
+                }
+            }).setNegativeButton("Cancel", null).show();
+    }
+
+    private void showMoreOptions(View v) {
+        PopupMenu popup = new PopupMenu(this, v);
+        popup.getMenu().add("Share");
+        popup.getMenu().add("Details");
+        popup.setOnMenuItemClickListener(item -> {
+            if (item.getTitle().equals("Share")) shareSelectedAudio();
+            else if (item.getTitle().equals("Details")) showDetailsDialog();
+            if (actionMode != null) actionMode.finish();
+            return true;
+        });
+        popup.show();
+    }
+
+    private void shareSelectedAudio() {
+        List<AudioInfo> selected = adapter.getSelectedItems();
+        ArrayList<Uri> uris = new ArrayList<>();
+        for (AudioInfo audio : selected) uris.add(audio.derivedUri);
+        Intent intent = new Intent(Intent.ACTION_SEND_MULTIPLE);
+        intent.setType("audio/*");
+        intent.putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris);
+        startActivity(Intent.createChooser(intent, "Share Audio"));
+    }
+
+    private void showDetailsDialog() {
+        if (adapter.getSelectedCount() != 1) return;
+        AudioInfo audio = adapter.getSelectedItems().get(0);
+        String details = "Name: " + audio.displayName + "\n" + "Path: " + audio.path + "\n" + "Size: " + Formatter.formatFileSize(this, audio.size);
+        new AlertDialog.Builder(this).setTitle("Audio Details").setMessage(details).setPositiveButton("OK", null).show();
+    }
+
     private void loadAudioFromFolder() {
         audioList.clear();
         ContentResolver cr = getContentResolver();
-        String[] projection = {
-                MediaStore.Audio.Media._ID,
-                MediaStore.Audio.Media.DISPLAY_NAME,
-                MediaStore.Audio.Media.DATA,
-                MediaStore.Audio.Media.SIZE,
-                MediaStore.Audio.Media.DATE_MODIFIED,
-                MediaStore.Audio.Media.DURATION
-        };
-
+        String[] projection = { MediaStore.Audio.Media._ID, MediaStore.Audio.Media.DISPLAY_NAME, MediaStore.Audio.Media.DATA, MediaStore.Audio.Media.SIZE, MediaStore.Audio.Media.DATE_MODIFIED, MediaStore.Audio.Media.DURATION };
         String selection = MediaStore.Audio.Media.DATA + " LIKE ?";
         String[] selectionArgs = new String[] { folderPath + "/%" };
-
         Cursor cursor = cr.query(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, projection, selection, selectionArgs, MediaStore.Audio.Media.DATE_MODIFIED + " DESC");
-
         if (cursor != null && cursor.moveToFirst()) {
             do {
                 AudioInfo audio = new AudioInfo();
@@ -89,9 +273,7 @@ public class AlbumAudioActivity extends AppCompatActivity {
                 audio.lastModified = cursor.getLong(cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.DATE_MODIFIED)) * 1000;
                 audio.duration = cursor.getLong(cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.DURATION));
                 audio.derivedUri = Uri.withAppendedPath(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, audio.documentId);
-                
-                // Extra safety: make sure parent matches
-                if (new java.io.File(audio.path).getParent().equals(folderPath)) {
+                if (new File(audio.path).getParent().equals(folderPath)) {
                     audioList.add(audio);
                 }
             } while (cursor.moveToNext());
@@ -112,11 +294,48 @@ public class AlbumAudioActivity extends AppCompatActivity {
     private static class AudioAdapter extends RecyclerView.Adapter<AudioAdapter.ViewHolder> {
         private Context context;
         private List<AudioInfo> items;
+        private boolean isSelectionMode = false;
+        private ArrayList<Integer> selectedItems = new ArrayList<>();
+        private OnItemClickListener clickListener;
+        private OnItemLongClickListener longClickListener;
+
+        public interface OnItemClickListener { void onItemClick(int position); }
+        public interface OnItemLongClickListener { void onItemLongClick(int position); }
+
+        public void setOnItemClickListener(OnItemClickListener l) { this.clickListener = l; }
+        public void setOnItemLongClickListener(OnItemLongClickListener l) { this.longClickListener = l; }
 
         public AudioAdapter(Context context, List<AudioInfo> items) {
             this.context = context;
             this.items = items;
         }
+
+        public void toggleSelection(int position) {
+            if (selectedItems.contains(position)) selectedItems.remove(Integer.valueOf(position));
+            else selectedItems.add(position);
+            notifyItemChanged(position);
+        }
+
+        public void selectAll() {
+            selectedItems.clear();
+            for (int i = 0; i < items.size(); i++) selectedItems.add(i);
+            notifyDataSetChanged();
+        }
+
+        public void clearSelection() {
+            selectedItems.clear();
+            isSelectionMode = false;
+            notifyDataSetChanged();
+        }
+
+        public int getSelectedCount() { return selectedItems.size(); }
+        public List<AudioInfo> getSelectedItems() {
+            List<AudioInfo> sel = new ArrayList<>();
+            for (int i : selectedItems) if (i < items.size()) sel.add(items.get(i));
+            return sel;
+        }
+
+        public void setSelectionMode(boolean mode) { this.isSelectionMode = mode; }
 
         @NonNull
         @Override
@@ -132,24 +351,29 @@ public class AlbumAudioActivity extends AppCompatActivity {
             holder.tvDate.setText(DateFormat.format("dd/MM/yyyy", audio.lastModified).toString());
             holder.tvSize.setText(Formatter.formatFileSize(context, audio.size));
 
-            holder.itemView.setOnClickListener(v -> {
-                AudioPlayerBottomSheet playerSheet = new AudioPlayerBottomSheet(audio);
-                playerSheet.show(((AppCompatActivity)context).getSupportFragmentManager(), "AudioPlayer");
-            });
+            boolean isSelected = selectedItems.contains(position);
+            holder.itemView.setBackgroundColor(isSelected ? 0xFFE3F2FD : 0x00000000);
+            if (holder.cbSelect != null) {
+                holder.cbSelect.setVisibility(isSelectionMode ? View.VISIBLE : View.GONE);
+                holder.cbSelect.setChecked(isSelected);
+            }
+
+            holder.itemView.setOnClickListener(v -> { if (clickListener != null) clickListener.onItemClick(position); });
+            holder.itemView.setOnLongClickListener(v -> { if (longClickListener != null) longClickListener.onItemLongClick(position); return true; });
         }
 
         @Override
-        public int getItemCount() {
-            return items.size();
-        }
+        public int getItemCount() { return items.size(); }
 
         static class ViewHolder extends RecyclerView.ViewHolder {
             TextView tvName, tvDate, tvSize;
+            android.widget.CheckBox cbSelect;
             public ViewHolder(@NonNull View itemView) {
                 super(itemView);
                 tvName = itemView.findViewById(R.id.tv_filename);
                 tvDate = itemView.findViewById(R.id.tv_date);
                 tvSize = itemView.findViewById(R.id.tv_size);
+                cbSelect = itemView.findViewById(R.id.cb_select);
             }
         }
     }

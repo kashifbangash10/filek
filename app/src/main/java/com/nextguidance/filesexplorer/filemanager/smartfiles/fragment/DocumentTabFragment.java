@@ -2,6 +2,7 @@ package com.nextguidance.filesexplorer.filemanager.smartfiles.fragment;
 
 import android.content.ContentResolver;
 import android.content.Context;
+import android.content.Intent;
 import android.content.SharedPreferences;
 import android.database.Cursor;
 import android.net.Uri;
@@ -10,20 +11,29 @@ import android.provider.MediaStore;
 import android.text.format.DateFormat;
 import android.text.format.Formatter;
 import android.view.LayoutInflater;
+import android.view.Menu;
+import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.CheckBox;
 import android.widget.ImageView;
 import android.widget.TextView;
+import android.widget.Toast;
+
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.appcompat.app.AlertDialog;
+import androidx.appcompat.view.ActionMode;
 import androidx.fragment.app.Fragment;
 import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
+
 import com.nextguidance.filesexplorer.filemanager.smartfiles.R;
 import com.nextguidance.filesexplorer.filemanager.smartfiles.activities.FileDocumentsActivity;
+import com.nextguidance.filesexplorer.filemanager.smartfiles.misc.FileUtils;
 import com.nextguidance.filesexplorer.filemanager.smartfiles.model.DocumentInfo;
+
 import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
@@ -37,6 +47,7 @@ public class DocumentTabFragment extends Fragment {
     private boolean isGridView = true;
     private String iconSize = "large";
     private String category = "All";
+    private ActionMode actionMode;
 
     public static DocumentTabFragment newInstance(String category) {
         DocumentTabFragment fragment = new DocumentTabFragment();
@@ -67,10 +78,47 @@ public class DocumentTabFragment extends Fragment {
         updateLayoutManager();
 
         adapter = new DocumentAdapter(getContext(), filteredList, isGridView, iconSize);
+        
+        adapter.setOnItemClickListener(new DocumentAdapter.OnItemClickListener() {
+            @Override
+            public void onItemClick(int position) {
+                if (actionMode != null) {
+                    toggleSelection(position);
+                } else {
+                    DocumentInfo doc = filteredList.get(position);
+                    adapter.openDocument(doc);
+                }
+            }
+        });
+
+        adapter.setOnItemLongClickListener(new DocumentAdapter.OnItemLongClickListener() {
+            @Override
+            public void onItemLongClick(int position) {
+                if (actionMode == null) {
+                    if (getActivity() instanceof FileDocumentsActivity) {
+                        actionMode = ((FileDocumentsActivity) getActivity()).startSupportActionMode(actionModeCallback);
+                    }
+                }
+                toggleSelection(position);
+            }
+        });
+
         recyclerView.setAdapter(adapter);
 
         loadDocuments();
         return view;
+    }
+    
+    private void toggleSelection(int position) {
+        adapter.toggleSelection(position);
+        int count = adapter.getSelectedCount();
+        
+        if (count == 0) {
+            actionMode.finish();
+        } else {
+            actionMode.setTitle(count + " Selected");
+            actionMode.invalidate();
+        }
     }
 
     private void updateLayoutManager() {
@@ -208,56 +256,203 @@ public class DocumentTabFragment extends Fragment {
 
     private boolean matchesCategory(DocumentInfo doc) {
         if (category.equals("All")) return true;
-        String name = doc.displayName.toLowerCase();
-        String mime = doc.mimeType != null ? doc.mimeType.toLowerCase() : "";
-
-        switch (category) {
-            case "WORD":
-                return name.endsWith(".doc") || name.endsWith(".docx") || name.endsWith(".dot") || name.endsWith(".dotx") ||
-                       mime.contains("msword") || mime.contains("wordprocessingml") || mime.contains("abiword");
-            case "EXCEL":
-                return name.endsWith(".xls") || name.endsWith(".xlsx") || name.endsWith(".xlsb") || name.endsWith(".xlsm") || 
-                       name.endsWith(".xlt") || name.endsWith(".xltx") || name.endsWith(".csv") ||
-                       mime.contains("ms-excel") || mime.contains("spreadsheetml") || mime.contains("spreadsheet");
-            case "PPT":
-                return name.endsWith(".ppt") || name.endsWith(".pptx") || name.endsWith(".pps") || name.endsWith(".ppsx") || 
-                       name.endsWith(".pot") || name.endsWith(".potx") ||
-                       mime.contains("ms-powerpoint") || mime.contains("presentationml") || mime.contains("presentation");
-            case "PDF":
-                return name.endsWith(".pdf") || mime.contains("pdf");
-            case "TXT":
-                return name.endsWith(".txt") || name.endsWith(".log") || name.endsWith(".conf") || name.endsWith(".cfg") || 
-                       mime.contains("text/plain") || mime.startsWith("text/");
-            case "Others":
-                return !matchesCategory(doc, "WORD") && !matchesCategory(doc, "EXCEL") && 
-                       !matchesCategory(doc, "PPT") && !matchesCategory(doc, "PDF") && !matchesCategory(doc, "TXT");
-            default:
-                return true;
-        }
+        return matchesCategory(doc, category);
     }
 
     private boolean matchesCategory(DocumentInfo doc, String cat) {
         String name = doc.displayName.toLowerCase();
         String mime = doc.mimeType != null ? doc.mimeType.toLowerCase() : "";
         switch (cat) {
-            case "WORD":
-                return name.endsWith(".doc") || name.endsWith(".docx") || name.endsWith(".dot") || name.endsWith(".dotx") ||
-                       mime.contains("msword") || mime.contains("wordprocessingml") || mime.contains("abiword");
-            case "EXCEL":
-                return name.endsWith(".xls") || name.endsWith(".xlsx") || name.endsWith(".xlsb") || name.endsWith(".xlsm") || 
-                       name.endsWith(".xlt") || name.endsWith(".xltx") || name.endsWith(".csv") ||
-                       mime.contains("ms-excel") || mime.contains("spreadsheetml") || mime.contains("spreadsheet");
-            case "PPT":
-                return name.endsWith(".ppt") || name.endsWith(".pptx") || name.endsWith(".pps") || name.endsWith(".ppsx") || 
-                       name.endsWith(".pot") || name.endsWith(".potx") ||
-                       mime.contains("ms-powerpoint") || mime.contains("presentationml") || mime.contains("presentation");
-            case "PDF":
-                return name.endsWith(".pdf") || mime.contains("pdf");
-            case "TXT":
-                return name.endsWith(".txt") || name.endsWith(".log") || name.endsWith(".conf") || name.endsWith(".cfg") || 
-                       mime.contains("text/plain") || mime.startsWith("text/");
-            default: return false;
+            case "WORD": return name.endsWith(".doc") || name.endsWith(".docx") || mime.contains("msword") || mime.contains("wordprocessingml");
+            case "EXCEL": return name.endsWith(".xls") || name.endsWith(".xlsx") || mime.contains("ms-excel") || mime.contains("spreadsheet");
+            case "PPT": return name.endsWith(".ppt") || name.endsWith(".pptx") || mime.contains("ms-powerpoint") || mime.contains("presentation");
+            case "PDF": return name.endsWith(".pdf") || mime.contains("pdf");
+            case "TXT": return name.endsWith(".txt") || mime.contains("text/plain");
+            case "Others": return !matchesCategory(doc, "WORD") && !matchesCategory(doc, "EXCEL") && !matchesCategory(doc, "PPT") && !matchesCategory(doc, "PDF") && !matchesCategory(doc, "TXT");
+            default: return true;
         }
+    }
+    
+    private ActionMode.Callback actionModeCallback = new ActionMode.Callback() {
+        @Override
+        public boolean onCreateActionMode(ActionMode mode, Menu menu) {
+            mode.getMenuInflater().inflate(R.menu.menu_analysis_selection, menu);
+            adapter.setSelectionMode(true);
+            return true;
+        }
+
+        @Override
+        public boolean onPrepareActionMode(ActionMode mode, Menu menu) {
+            if (getActivity() instanceof FileDocumentsActivity) {
+                ((FileDocumentsActivity) getActivity()).setActionMode(true);
+                setupBottomBar(mode);
+            }
+            updateSelectAllIconState(mode);
+            return true;
+        }
+
+        @Override
+        public boolean onActionItemClicked(ActionMode mode, MenuItem item) {
+            if (item.getItemId() == R.id.action_select_all) {
+                if (adapter.getSelectedCount() == adapter.getItemCount()) {
+                    adapter.clearSelection();
+                } else {
+                    adapter.selectAll();
+                }
+                int count = adapter.getSelectedCount();
+                if (count == 0) {
+                     mode.finish();
+                } else {
+                     mode.setTitle(count + " Selected");
+                     updateSelectAllIconState(mode);
+                }
+                return true;
+            }
+            return false;
+        }
+
+        @Override
+        public void onDestroyActionMode(ActionMode mode) {
+            adapter.clearSelection();
+            actionMode = null;
+            if (getActivity() instanceof FileDocumentsActivity) {
+                ((FileDocumentsActivity) getActivity()).setActionMode(false);
+            }
+        }
+    };
+
+    private void updateSelectAllIconState(ActionMode mode) {
+        MenuItem selectAll = mode.getMenu().findItem(R.id.action_select_all);
+        if (selectAll != null && selectAll.getIcon() != null) {
+            if (adapter.getSelectedCount() == adapter.getItemCount()) {
+                selectAll.getIcon().setAlpha(255);
+            } else {
+                selectAll.getIcon().setAlpha(130);
+            }
+        }
+    }
+
+    private void setupBottomBar(ActionMode mode) {
+        if (!(getActivity() instanceof FileDocumentsActivity)) return;
+        View bottomBar = ((FileDocumentsActivity) getActivity()).getSelectionBar();
+        if (bottomBar == null) return;
+
+        View copy = bottomBar.findViewById(R.id.action_copy);
+        View move = bottomBar.findViewById(R.id.action_move);
+        View rename = bottomBar.findViewById(R.id.action_rename);
+        View delete = bottomBar.findViewById(R.id.action_delete);
+        View more = bottomBar.findViewById(R.id.action_more);
+
+        View.OnClickListener listener = v -> {
+            int id = v.getId();
+            if (id == R.id.action_copy) {
+                Toast.makeText(getContext(), "Copy not implemented yet", Toast.LENGTH_SHORT).show();
+                mode.finish();
+            } else if (id == R.id.action_move) {
+                Toast.makeText(getContext(), "Move not implemented yet", Toast.LENGTH_SHORT).show();
+                mode.finish();
+            } else if (id == R.id.action_rename) {
+                if (adapter.getSelectedCount() == 1) {
+                    showRenameDialog(adapter.getSelectedItems().get(0));
+                } else {
+                    Toast.makeText(getContext(), "Select only one file to rename", Toast.LENGTH_SHORT).show();
+                }
+                mode.finish();
+            } else if (id == R.id.action_delete) {
+                deleteSelectedFiles();
+                mode.finish();
+            } else if (id == R.id.action_more) {
+                 showMoreOptions(v);
+            }
+        };
+
+        copy.setOnClickListener(listener);
+        move.setOnClickListener(listener);
+        rename.setOnClickListener(listener);
+        delete.setOnClickListener(listener);
+        more.setOnClickListener(listener);
+        
+        rename.setAlpha(adapter.getSelectedCount() == 1 ? 1.0f : 0.5f);
+        rename.setEnabled(adapter.getSelectedCount() == 1);
+    }
+    
+    private void showMoreOptions(View v) {
+         androidx.appcompat.widget.PopupMenu popup = new androidx.appcompat.widget.PopupMenu(getContext(), v);
+         popup.getMenu().add("Share");
+         popup.getMenu().add("Details");
+         
+         popup.setOnMenuItemClickListener(item -> {
+             if (item.getTitle().equals("Share")) {
+                 shareSelectedFiles();
+             } else if (item.getTitle().equals("Details")) {
+                 showDetailsDialog();
+             }
+             if (actionMode != null) actionMode.finish();
+             return true;
+         });
+         popup.show();
+    }
+    
+    private void shareSelectedFiles() {
+        if (adapter.getSelectedCount() == 0) return;
+        ArrayList<Uri> uris = new ArrayList<>();
+        for (DocumentInfo doc : adapter.getSelectedItems()) {
+            uris.add(doc.derivedUri);
+        }
+        Intent shareIntent = new Intent();
+        shareIntent.setAction(Intent.ACTION_SEND_MULTIPLE);
+        shareIntent.putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris);
+        shareIntent.setType("*/*");
+        startActivity(Intent.createChooser(shareIntent, "Share documents to.."));
+    }
+
+    private void showDetailsDialog() {
+         if (adapter.getSelectedCount() != 1) return;
+         DocumentInfo doc = adapter.getSelectedItems().get(0);
+         String details = "Name: " + doc.displayName + "\n" + "Size: " + FileUtils.convertToHumanReadableSize(getContext(), doc.size) + "\n" + "Path: " + doc.path;
+         new AlertDialog.Builder(getContext()).setTitle("Details").setMessage(details).setPositiveButton("OK", null).show();
+    }
+
+    private void deleteSelectedFiles() {
+        List<DocumentInfo> selected = adapter.getSelectedItems();
+        new AlertDialog.Builder(getContext())
+            .setTitle("Delete " + selected.size() + " documents?")
+            .setPositiveButton("Delete", (dialog, which) -> {
+                for (DocumentInfo doc : selected) {
+                    File file = new File(doc.path);
+                    if (FileUtils.deleteFile(file)) {
+                         filteredList.remove(doc);
+                         documentList.remove(doc);
+                    }
+                    FileUtils.removeMediaStore(getContext(), file);
+                }
+                adapter.clearSelection();
+                adapter.notifyDataSetChanged();
+                loadDocuments();
+            })
+            .setNegativeButton("Cancel", null)
+            .show();
+    }
+
+    private void showRenameDialog(DocumentInfo doc) {
+        android.widget.EditText input = new android.widget.EditText(getContext());
+        input.setText(doc.displayName);
+        new AlertDialog.Builder(getContext())
+            .setTitle("Rename").setView(input)
+            .setPositiveButton("Rename", (dialog, which) -> {
+                String newName = input.getText().toString();
+                if (!newName.isEmpty()) {
+                    File file = new File(doc.path);
+                    File newFile = new File(file.getParent(), newName);
+                    if (file.renameTo(newFile)) {
+                        doc.displayName = newName;
+                        doc.path = newFile.getAbsolutePath();
+                        FileUtils.updateMediaStore(getContext(), newFile.getAbsolutePath());
+                        FileUtils.removeMediaStore(getContext(), file);
+                        loadDocuments();
+                    } else Toast.makeText(getContext(), "Rename failed", Toast.LENGTH_SHORT).show();
+                }
+            }).setNegativeButton("Cancel", null).show();
     }
 
     private static class DocumentAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
@@ -265,6 +460,44 @@ public class DocumentTabFragment extends Fragment {
         private List<DocumentInfo> items;
         private boolean isGrid;
         private String iconSize;
+        
+        private boolean isSelectionMode = false;
+        private ArrayList<Integer> selectedItems = new ArrayList<>();
+        private OnItemClickListener listener;
+        private OnItemLongClickListener longListener;
+
+        public interface OnItemClickListener { void onItemClick(int position); }
+        public interface OnItemLongClickListener { void onItemLongClick(int position); }
+
+        public void setOnItemClickListener(OnItemClickListener listener) { this.listener = listener; }
+        public void setOnItemLongClickListener(OnItemLongClickListener listener) { this.longListener = listener; }
+
+        public void toggleSelection(int position) {
+            if (selectedItems.contains(position)) selectedItems.remove(Integer.valueOf(position));
+            else selectedItems.add(position);
+            notifyItemChanged(position);
+        }
+
+        public void selectAll() {
+            selectedItems.clear();
+            for (int i = 0; i < items.size(); i++) selectedItems.add(i);
+            notifyDataSetChanged();
+        }
+
+        public void clearSelection() {
+            selectedItems.clear();
+            isSelectionMode = false;
+            notifyDataSetChanged();
+        }
+
+        public int getSelectedCount() { return selectedItems.size(); }
+        public List<DocumentInfo> getSelectedItems() {
+            List<DocumentInfo> selected = new ArrayList<>();
+            for (int i : selectedItems) if (i < items.size()) selected.add(items.get(i));
+            return selected;
+        }
+
+        public void setSelectionMode(boolean selectionMode) { isSelectionMode = selectionMode; }
 
         public DocumentAdapter(Context context, List<DocumentInfo> items, boolean isGrid, String iconSize) {
             this.context = context;
@@ -287,31 +520,37 @@ public class DocumentTabFragment extends Fragment {
             String filename = doc.displayName;
             String dateStr = isGrid ? DateFormat.format("d MMM", doc.lastModified).toString() : DateFormat.format("dd/MM/yyyy", doc.lastModified).toString();
             String sizeStr = Formatter.formatFileSize(context, doc.size);
+            boolean isSelected = selectedItems.contains(position);
 
             if (holder instanceof GridViewHolder) {
                 GridViewHolder h = (GridViewHolder) holder;
                 h.tvName.setText(filename);
                 h.tvDate.setText(dateStr);
                 h.tvSize.setText(sizeStr);
-                
-                // Set the specific colored icon as thumbnail
                 h.ivThumbnail.setImageResource(getTypeIcon(doc));
                 
-                // Optional: If we had a real thumbnail loader, we'd use it here
+                if (h.ivCheck != null) h.ivCheck.setVisibility(isSelected ? View.VISIBLE : View.GONE);
+                h.itemView.setBackgroundColor(isSelected ? 0xFFE3F2FD : 0xFFFFFFFF);
+                
             } else {
                 ListViewHolder h = (ListViewHolder) holder;
                 h.tvName.setText(filename);
                 h.tvDate.setText(dateStr);
                 h.tvSize.setText(sizeStr);
                 h.ivTypeIcon.setImageResource(getTypeIcon(doc));
+                
+                if (h.cbSelect != null) {
+                    h.cbSelect.setVisibility(isSelectionMode ? View.VISIBLE : View.GONE);
+                    h.cbSelect.setChecked(isSelected);
+                }
+                h.itemView.setBackgroundColor(isSelected ? 0xFFE3F2FD : 0xFFFFFFFF);
             }
 
-            holder.itemView.setOnClickListener(v -> {
-                openDocument(doc);
-            });
+            holder.itemView.setOnClickListener(v -> { if (listener != null) listener.onItemClick(position); });
+            holder.itemView.setOnLongClickListener(v -> { if (longListener != null) longListener.onItemLongClick(position); return true; });
         }
 
-        private void openDocument(DocumentInfo doc) {
+        public void openDocument(DocumentInfo doc) {
              String name = doc.displayName != null ? doc.displayName.toLowerCase() : "";
              if (name.endsWith(".pdf")) {
                  android.content.Intent intent = new android.content.Intent(context, com.nextguidance.filesexplorer.filemanager.smartfiles.activities.PdfViewerActivity.class);
@@ -335,13 +574,11 @@ public class DocumentTabFragment extends Fragment {
             String mime = doc.mimeType != null ? doc.mimeType.toLowerCase() : "";
 
             if (name.endsWith(".pdf") || mime.contains("pdf")) return R.drawable.ic_file_pdf;
-            if (name.endsWith(".doc") || name.endsWith(".docx") || name.endsWith(".dot") || mime.contains("msword") || mime.contains("wordprocessingml")) return R.drawable.ic_file_word;
-            if (name.endsWith(".xls") || name.endsWith(".xlsx") || name.endsWith(".xlsb") || name.endsWith(".xlsm") || name.endsWith(".csv") || mime.contains("ms-excel") || mime.contains("spreadsheet")) return R.drawable.ic_file_excel;
-            if (name.endsWith(".ppt") || name.endsWith(".pptx") || name.endsWith(".pps") || name.endsWith(".ppsx") || mime.contains("ms-powerpoint") || mime.contains("presentation")) return R.drawable.ic_file_ppt;
+            if (name.endsWith(".doc") || name.endsWith(".docx") || mime.contains("msword")) return R.drawable.ic_file_word;
+            if (name.endsWith(".xls") || name.endsWith(".xlsx") || mime.contains("ms-excel")) return R.drawable.ic_file_excel;
+            if (name.endsWith(".ppt") || name.endsWith(".pptx") || mime.contains("ms-powerpoint")) return R.drawable.ic_file_ppt;
             if (name.endsWith(".txt") || mime.contains("text/plain")) return R.drawable.ic_file_txt;
-            if (name.endsWith(".xml") || name.endsWith(".cfg") || name.endsWith(".config") || name.endsWith(".log") || mime.contains("xml") || mime.startsWith("text/")) return R.drawable.ic_file_xml;
-            if (name.endsWith(".apk") || mime.contains("android.package-archive")) return R.drawable.ic_doc_apk;
-            if (name.contains(".zip") || name.contains(".rar") || name.contains(".7z") || mime.contains("zip") || mime.contains("compressed")) return R.drawable.ic_doc_archive;
+            if (name.contains(".zip") || mime.contains("zip")) return R.drawable.ic_doc_archive;
             
             return R.drawable.ic_file_generic;
         }
@@ -353,7 +590,7 @@ public class DocumentTabFragment extends Fragment {
 
         static class GridViewHolder extends RecyclerView.ViewHolder {
             TextView tvName, tvDate, tvSize;
-            ImageView ivThumbnail;
+            ImageView ivThumbnail, ivCheck;
 
             public GridViewHolder(@NonNull View itemView) {
                 super(itemView);
@@ -361,6 +598,7 @@ public class DocumentTabFragment extends Fragment {
                 tvDate = itemView.findViewById(R.id.tv_date);
                 tvSize = itemView.findViewById(R.id.tv_size);
                 ivThumbnail = itemView.findViewById(R.id.iv_thumbnail);
+                ivCheck = itemView.findViewById(R.id.iv_check);
             }
         }
 

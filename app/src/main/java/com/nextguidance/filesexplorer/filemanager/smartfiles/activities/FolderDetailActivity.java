@@ -6,13 +6,17 @@ import android.net.Uri;
 import android.graphics.Color;
 import android.os.Bundle;
 import android.provider.MediaStore;
+import android.view.Menu;
+import android.view.MenuItem;
 import android.view.View;
 import android.widget.ImageView;
 import android.widget.TextView;
 import android.widget.Toast;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.appcompat.view.ActionMode;
 import androidx.appcompat.widget.PopupMenu;
 import androidx.appcompat.view.ContextThemeWrapper;
 import androidx.appcompat.widget.SearchView;
@@ -29,6 +33,7 @@ import com.nextguidance.filesexplorer.filemanager.smartfiles.setting.SettingsAct
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 import com.nextguidance.filesexplorer.filemanager.smartfiles.R;
 import com.nextguidance.filesexplorer.filemanager.smartfiles.adapter.VideoGridAdapter;
+import com.nextguidance.filesexplorer.filemanager.smartfiles.misc.FileUtils;
 import com.nextguidance.filesexplorer.filemanager.smartfiles.model.DocumentInfo;
 import java.io.File;
 import java.util.ArrayList;
@@ -45,6 +50,8 @@ public class FolderDetailActivity extends AppCompatActivity {
     private SearchView searchView;
     private static final String PREFS_NAME = "VideoPrefs";
     private static final String KEY_IS_GRID = "isGridView";
+    private ActionMode actionMode;
+    private View selectionBar;
 
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
@@ -67,6 +74,7 @@ public class FolderDetailActivity extends AppCompatActivity {
         }
 
         recyclerView = findViewById(R.id.recycler_view);
+        selectionBar = findViewById(R.id.selection_actions);
         
         loadPrefs();
 
@@ -78,6 +86,26 @@ public class FolderDetailActivity extends AppCompatActivity {
 
         adapter = new VideoGridAdapter(this, videoList);
         adapter.setGridView(isGridView);
+        
+        adapter.setOnItemClickListener(position -> {
+            if (actionMode != null) {
+                toggleSelection(position);
+            } else {
+                DocumentInfo video = videoList.get(position);
+                Intent intent = new Intent(this, VideoPlayerActivity.class);
+                intent.putExtra("video_path", video.path);
+                intent.putExtra("video_title", video.displayName);
+                startActivity(intent);
+            }
+        });
+
+        adapter.setOnItemLongClickListener(position -> {
+            if (actionMode == null) {
+                actionMode = startSupportActionMode(actionModeCallback);
+            }
+            toggleSelection(position);
+        });
+
         recyclerView.setAdapter(adapter);
 
         toolbarContent = findViewById(R.id.toolbar_content);
@@ -93,20 +121,9 @@ public class FolderDetailActivity extends AppCompatActivity {
             int id = item.getItemId();
             if (id == R.id.nav_home) {
                 finishAffinity();
-                startActivity(new Intent(this, SplashActivity.class)); // Go home
+                startActivity(new Intent(this, SplashActivity.class));
                 return true;
             } else if (id == R.id.nav_files) {
-                Intent intent = new Intent(this, DocumentsActivity.class);
-                intent.putExtra("SHOW_FILES", true);
-                intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP);
-                startActivity(intent);
-                finish();
-                return true;
-            } else if (id == R.id.nav_clean) {
-                Intent intent = new Intent(this, DocumentsActivity.class);
-                intent.putExtra("SHOW_CLEAN", true);
-                intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP);
-                startActivity(intent);
                 finish();
                 return true;
             }
@@ -116,6 +133,175 @@ public class FolderDetailActivity extends AppCompatActivity {
         setupSearch();
         updateLayoutIcon();
         loadVideosInFolder();
+    }
+
+    private void toggleSelection(int position) {
+        adapter.toggleSelection(position);
+        int count = adapter.getSelectedCount();
+        if (count == 0) {
+            actionMode.finish();
+        } else {
+            actionMode.setTitle(count + " Selected");
+            actionMode.invalidate();
+        }
+    }
+
+    private ActionMode.Callback actionModeCallback = new ActionMode.Callback() {
+        @Override
+        public boolean onCreateActionMode(ActionMode mode, Menu menu) {
+            mode.getMenuInflater().inflate(R.menu.menu_analysis_selection, menu);
+            adapter.setSelectionMode(true);
+            setSelectionModeUI(true);
+            return true;
+        }
+
+        @Override
+        public boolean onPrepareActionMode(ActionMode mode, Menu menu) {
+            setupBottomBar(mode);
+            updateSelectAllIconState(mode);
+            return true;
+        }
+
+        @Override
+        public boolean onActionItemClicked(ActionMode mode, MenuItem item) {
+            if (item.getItemId() == R.id.action_select_all) {
+                if (adapter.getSelectedCount() == adapter.getItemCount()) {
+                    adapter.clearSelection();
+                } else {
+                    adapter.selectAll();
+                }
+                int count = adapter.getSelectedCount();
+                if (count == 0) mode.finish();
+                else {
+                    mode.setTitle(count + " Selected");
+                    updateSelectAllIconState(mode);
+                }
+                return true;
+            }
+            return false;
+        }
+
+        @Override
+        public void onDestroyActionMode(ActionMode mode) {
+            adapter.clearSelection();
+            actionMode = null;
+            setSelectionModeUI(false);
+        }
+    };
+
+    private void setSelectionModeUI(boolean active) {
+        BottomNavigationView bn = findViewById(R.id.bottom_navigation);
+        if (bn != null) bn.setVisibility(active ? View.GONE : View.VISIBLE);
+        if (selectionBar != null) selectionBar.setVisibility(active ? View.VISIBLE : View.GONE);
+    }
+
+    private void updateSelectAllIconState(ActionMode mode) {
+        MenuItem selectAll = mode.getMenu().findItem(R.id.action_select_all);
+        if (selectAll != null && selectAll.getIcon() != null) {
+            if (adapter.getSelectedCount() == adapter.getItemCount()) selectAll.getIcon().setAlpha(255);
+            else selectAll.getIcon().setAlpha(130);
+        }
+    }
+
+    private void setupBottomBar(ActionMode mode) {
+        if (selectionBar == null) return;
+        View copy = selectionBar.findViewById(R.id.action_copy);
+        View move = selectionBar.findViewById(R.id.action_move);
+        View rename = selectionBar.findViewById(R.id.action_rename);
+        View delete = selectionBar.findViewById(R.id.action_delete);
+        View more = selectionBar.findViewById(R.id.action_more);
+
+        View.OnClickListener listener = v -> {
+            int id = v.getId();
+            if (id == R.id.action_delete) {
+                deleteSelectedVideos();
+                mode.finish();
+            } else if (id == R.id.action_rename) {
+                if (adapter.getSelectedCount() == 1) showRenameDialog(adapter.getSelectedItems().get(0));
+                else Toast.makeText(this, "Select only one video", Toast.LENGTH_SHORT).show();
+            } else if (id == R.id.action_more) {
+                showMoreOptions(v);
+            } else {
+                Toast.makeText(this, "Not implemented yet", Toast.LENGTH_SHORT).show();
+                mode.finish();
+            }
+        };
+
+        copy.setOnClickListener(listener);
+        move.setOnClickListener(listener);
+        rename.setOnClickListener(listener);
+        delete.setOnClickListener(listener);
+        more.setOnClickListener(listener);
+        
+        rename.setAlpha(adapter.getSelectedCount() == 1 ? 1.0f : 0.5f);
+        rename.setEnabled(adapter.getSelectedCount() == 1);
+    }
+
+    private void deleteSelectedVideos() {
+        List<DocumentInfo> selected = adapter.getSelectedItems();
+        new AlertDialog.Builder(this)
+            .setTitle("Delete " + selected.size() + " video(s)?")
+            .setMessage("Are you sure you want to delete these videos?")
+            .setPositiveButton("Delete", (dialog, which) -> {
+                for (DocumentInfo video : selected) {
+                    File file = new File(video.path);
+                    if (FileUtils.deleteFile(file)) {
+                        FileUtils.removeMediaStore(this, file);
+                    }
+                }
+                loadVideosInFolder();
+            })
+            .setNegativeButton("Cancel", null)
+            .show();
+    }
+
+    private void showRenameDialog(DocumentInfo video) {
+        android.widget.EditText input = new android.widget.EditText(this);
+        input.setText(video.displayName);
+        new AlertDialog.Builder(this)
+            .setTitle("Rename Video").setView(input)
+            .setPositiveButton("Rename", (dialog, which) -> {
+                String newName = input.getText().toString();
+                if (!newName.isEmpty()) {
+                    File oldFile = new File(video.path);
+                    File newFile = new File(oldFile.getParent(), newName);
+                    if (oldFile.renameTo(newFile)) {
+                        FileUtils.updateMediaStore(this, newFile.getAbsolutePath());
+                        FileUtils.removeMediaStore(this, oldFile);
+                        loadVideosInFolder();
+                    }
+                }
+            }).setNegativeButton("Cancel", null).show();
+    }
+
+    private void showMoreOptions(View v) {
+        PopupMenu popup = new PopupMenu(this, v);
+        popup.getMenu().add("Share");
+        popup.getMenu().add("Details");
+        popup.setOnMenuItemClickListener(item -> {
+            if (item.getTitle().equals("Share")) shareSelectedVideos();
+            else if (item.getTitle().equals("Details")) showDetailsDialog();
+            if (actionMode != null) actionMode.finish();
+            return true;
+        });
+        popup.show();
+    }
+
+    private void shareSelectedVideos() {
+        List<DocumentInfo> selected = adapter.getSelectedItems();
+        ArrayList<Uri> uris = new ArrayList<>();
+        for (DocumentInfo video : selected) uris.add(video.derivedUri);
+        Intent intent = new Intent(Intent.ACTION_SEND_MULTIPLE);
+        intent.setType("video/*");
+        intent.putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris);
+        startActivity(Intent.createChooser(intent, "Share Videos"));
+    }
+
+    private void showDetailsDialog() {
+        if (adapter.getSelectedCount() != 1) return;
+        DocumentInfo video = adapter.getSelectedItems().get(0);
+        String details = "Name: " + video.displayName + "\n" + "Path: " + video.path + "\n" + "Size: " + android.text.format.Formatter.formatFileSize(this, video.size);
+        new AlertDialog.Builder(this).setTitle("Video Details").setMessage(details).setPositiveButton("OK", null).show();
     }
 
     private void loadPrefs() {
@@ -132,15 +318,10 @@ public class FolderDetailActivity extends AppCompatActivity {
     private void setupSearch() {
         searchView.setOnQueryTextListener(new SearchView.OnQueryTextListener() {
             @Override
-            public boolean onQueryTextSubmit(String query) {
-                return false;
-            }
-
+            public boolean onQueryTextSubmit(String query) { return false; }
             @Override
             public boolean onQueryTextChange(String newText) {
-                if (adapter != null) {
-                    adapter.getFilter().filter(newText);
-                }
+                if (adapter != null) adapter.getFilter().filter(newText);
                 return true;
             }
         });
@@ -155,19 +336,14 @@ public class FolderDetailActivity extends AppCompatActivity {
     private void toggleGridList() {
         isGridView = !isGridView;
         updateLayoutIcon();
-        
         SharedPreferences.Editor editor = getSharedPreferences(PREFS_NAME, MODE_PRIVATE).edit();
         editor.putBoolean(KEY_IS_GRID, isGridView);
         editor.apply();
 
-        // Re-setup layout manager
-        if (isGridView) {
-            recyclerView.setLayoutManager(new GridLayoutManager(this, 3));
-        } else {
-            recyclerView.setLayoutManager(new LinearLayoutManager(this));
-        }
+        if (isGridView) recyclerView.setLayoutManager(new GridLayoutManager(this, 3));
+        else recyclerView.setLayoutManager(new LinearLayoutManager(this));
         adapter.setGridView(isGridView);
-        recyclerView.setAdapter(adapter); // Re-set adapter to refresh items
+        recyclerView.setAdapter(adapter);
     }
 
     private void updateLayoutIcon() {
@@ -188,18 +364,10 @@ public class FolderDetailActivity extends AppCompatActivity {
         popup.setOnMenuItemClickListener(item -> {
             String title = item.getTitle().toString();
             switch (title) {
-                case "Sort by":
-                    showSortMenu(v);
-                    break;
-                case "Settings":
-                    startActivity(new Intent(this, SettingsActivity.class));
-                    break;
-                case "About":
-                    startActivity(new Intent(this, AboutActivity.class));
-                    break;
-                case "Exit":
-                    finishAffinity();
-                    break;
+                case "Sort by": showSortMenu(v); break;
+                case "Settings": startActivity(new Intent(this, SettingsActivity.class)); break;
+                case "About": startActivity(new Intent(this, AboutActivity.class)); break;
+                case "Exit": finishAffinity(); break;
             }
             return true;
         });
@@ -215,7 +383,6 @@ public class FolderDetailActivity extends AppCompatActivity {
 
         sortPopup.setOnMenuItemClickListener(item -> {
             Toast.makeText(this, "Sorting by: " + item.getTitle(), Toast.LENGTH_SHORT).show();
-            // Implement sorting logic
             return true;
         });
         sortPopup.show();
@@ -224,25 +391,12 @@ public class FolderDetailActivity extends AppCompatActivity {
     private void loadVideosInFolder() {
         videoList.clear();
         if (folderPath == null) return;
-
         ContentResolver contentResolver = getContentResolver();
         Uri videoUri = MediaStore.Video.Media.EXTERNAL_CONTENT_URI;
-        
-        String[] projection = {
-            MediaStore.Video.Media._ID,
-            MediaStore.Video.Media.DISPLAY_NAME,
-            MediaStore.Video.Media.DATA,
-            MediaStore.Video.Media.SIZE,
-            MediaStore.Video.Media.DATE_MODIFIED,
-            MediaStore.Video.Media.DURATION,
-            MediaStore.Video.Media.MIME_TYPE
-        };
-
+        String[] projection = { MediaStore.Video.Media._ID, MediaStore.Video.Media.DISPLAY_NAME, MediaStore.Video.Media.DATA, MediaStore.Video.Media.SIZE, MediaStore.Video.Media.DATE_MODIFIED, MediaStore.Video.Media.DURATION, MediaStore.Video.Media.MIME_TYPE };
         String selection = MediaStore.Video.Media.DATA + " LIKE ?";
         String[] selectionArgs = new String[] { folderPath + "/%" };
-
         Cursor cursor = contentResolver.query(videoUri, projection, selection, selectionArgs, MediaStore.Video.Media.DATE_MODIFIED + " DESC");
-
         if (cursor != null && cursor.moveToFirst()) {
             do {
                 DocumentInfo doc = new DocumentInfo();

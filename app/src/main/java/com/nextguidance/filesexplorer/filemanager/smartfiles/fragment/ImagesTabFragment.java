@@ -11,20 +11,30 @@ import android.provider.MediaStore;
 import android.text.format.DateFormat;
 import android.text.format.Formatter;
 import android.view.LayoutInflater;
+import android.view.Menu;
+import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ImageView;
 import android.widget.TextView;
+import android.widget.Toast;
+
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.appcompat.app.AlertDialog;
+import androidx.appcompat.view.ActionMode;
 import androidx.fragment.app.Fragment;
 import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
+
 import com.bumptech.glide.Glide;
 import com.nextguidance.filesexplorer.filemanager.smartfiles.R;
 import com.nextguidance.filesexplorer.filemanager.smartfiles.activities.ImagesActivity;
+import com.nextguidance.filesexplorer.filemanager.smartfiles.misc.FileUtils;
 import com.nextguidance.filesexplorer.filemanager.smartfiles.model.DocumentInfo;
+
+import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -35,6 +45,7 @@ public class ImagesTabFragment extends Fragment {
     private List<DocumentInfo> imageList = new ArrayList<>();
     private boolean isGridView = true;
     private String iconSize = "large";
+    private ActionMode actionMode;
 
     @Nullable
     @Override
@@ -54,10 +65,49 @@ public class ImagesTabFragment extends Fragment {
         }
         
         adapter = new ImageAdapter(getContext(), imageList, isGridView);
+        
+        adapter.setOnItemClickListener(new ImageAdapter.OnItemClickListener() {
+            @Override
+            public void onItemClick(int position) {
+                if (actionMode != null) {
+                    toggleSelection(position);
+                } else {
+                    DocumentInfo img = imageList.get(position);
+                    Intent intent = new Intent(getContext(), com.nextguidance.filesexplorer.filemanager.smartfiles.activities.ImageViewerActivity.class);
+                    intent.setData(img.derivedUri);
+                    startActivity(intent);
+                }
+            }
+        });
+
+        adapter.setOnItemLongClickListener(new ImageAdapter.OnItemLongClickListener() {
+            @Override
+            public void onItemLongClick(int position) {
+                if (actionMode == null) {
+                    if (getActivity() instanceof ImagesActivity) {
+                        actionMode = ((ImagesActivity) getActivity()).startSupportActionMode(actionModeCallback);
+                    }
+                }
+                toggleSelection(position);
+            }
+        });
+
         recyclerView.setAdapter(adapter);
 
         loadImages();
         return view;
+    }
+
+    private void toggleSelection(int position) {
+        adapter.toggleSelection(position);
+        int count = adapter.getSelectedCount();
+        
+        if (count == 0) {
+            actionMode.finish();
+        } else {
+            actionMode.setTitle(count + " Selected");
+            actionMode.invalidate();
+        }
     }
 
     private void loadImages() {
@@ -105,10 +155,272 @@ public class ImagesTabFragment extends Fragment {
         }).start();
     }
 
+    private ActionMode.Callback actionModeCallback = new ActionMode.Callback() {
+        @Override
+        public boolean onCreateActionMode(ActionMode mode, Menu menu) {
+            mode.getMenuInflater().inflate(R.menu.menu_analysis_selection, menu);
+            adapter.setSelectionMode(true);
+            return true;
+        }
+
+        @Override
+        public boolean onPrepareActionMode(ActionMode mode, Menu menu) {
+            if (getActivity() instanceof ImagesActivity) {
+                ((ImagesActivity) getActivity()).setActionMode(true);
+                setupBottomBar(mode);
+            }
+            updateSelectAllIconState(mode);
+            return true;
+        }
+
+        @Override
+        public boolean onActionItemClicked(ActionMode mode, MenuItem item) {
+            if (item.getItemId() == R.id.action_select_all) {
+                if (adapter.getSelectedCount() == adapter.getItemCount()) {
+                    adapter.clearSelection();
+                } else {
+                    adapter.selectAll();
+                }
+                int count = adapter.getSelectedCount();
+                if (count == 0) {
+                     mode.finish();
+                } else {
+                     mode.setTitle(count + " Selected");
+                     updateSelectAllIconState(mode);
+                }
+                return true;
+            }
+            return false;
+        }
+
+        @Override
+        public void onDestroyActionMode(ActionMode mode) {
+            adapter.clearSelection();
+            actionMode = null;
+            if (getActivity() instanceof ImagesActivity) {
+                ((ImagesActivity) getActivity()).setActionMode(false);
+            }
+        }
+    };
+
+    private void updateSelectAllIconState(ActionMode mode) {
+        MenuItem selectAll = mode.getMenu().findItem(R.id.action_select_all);
+        if (selectAll != null && selectAll.getIcon() != null) {
+            if (adapter.getSelectedCount() == adapter.getItemCount()) {
+                selectAll.getIcon().setAlpha(255);
+            } else {
+                selectAll.getIcon().setAlpha(130);
+            }
+        }
+    }
+
+    private void setupBottomBar(ActionMode mode) {
+        if (!(getActivity() instanceof ImagesActivity)) return;
+        View bottomBar = ((ImagesActivity) getActivity()).getSelectionBar();
+        if (bottomBar == null) return;
+
+        View copy = bottomBar.findViewById(R.id.action_copy);
+        View move = bottomBar.findViewById(R.id.action_move);
+        View rename = bottomBar.findViewById(R.id.action_rename);
+        View delete = bottomBar.findViewById(R.id.action_delete);
+        View more = bottomBar.findViewById(R.id.action_more);
+
+        View.OnClickListener listener = v -> {
+            int id = v.getId();
+            if (id == R.id.action_copy) {
+                Toast.makeText(getContext(), "Copy not implemented yet", Toast.LENGTH_SHORT).show();
+                mode.finish();
+            } else if (id == R.id.action_move) {
+                Toast.makeText(getContext(), "Move not implemented yet", Toast.LENGTH_SHORT).show();
+                mode.finish();
+            } else if (id == R.id.action_rename) {
+                if (adapter.getSelectedCount() == 1) {
+                    showRenameDialog(adapter.getSelectedItems().get(0));
+                } else {
+                    Toast.makeText(getContext(), "Select only one file to rename", Toast.LENGTH_SHORT).show();
+                }
+                mode.finish();
+            } else if (id == R.id.action_delete) {
+                deleteSelectedFiles();
+                mode.finish();
+            } else if (id == R.id.action_more) {
+                 showMoreOptions(v);
+            }
+        };
+
+        copy.setOnClickListener(listener);
+        move.setOnClickListener(listener);
+        rename.setOnClickListener(listener);
+        delete.setOnClickListener(listener);
+        more.setOnClickListener(listener);
+        
+        rename.setAlpha(adapter.getSelectedCount() == 1 ? 1.0f : 0.5f);
+        rename.setEnabled(adapter.getSelectedCount() == 1);
+    }
+    
+    private void showMoreOptions(View v) {
+         androidx.appcompat.widget.PopupMenu popup = new androidx.appcompat.widget.PopupMenu(getContext(), v);
+         popup.getMenu().add("Share");
+         popup.getMenu().add("Details");
+         
+         popup.setOnMenuItemClickListener(item -> {
+             if (item.getTitle().equals("Share")) {
+                 shareSelectedFiles();
+             } else if (item.getTitle().equals("Details")) {
+                 showDetailsDialog();
+             }
+             if (actionMode != null) actionMode.finish();
+             return true;
+         });
+         popup.show();
+    }
+    
+    private void shareSelectedFiles() {
+        if (adapter.getSelectedCount() == 0) return;
+        
+        ArrayList<Uri> uris = new ArrayList<>();
+        for (DocumentInfo doc : adapter.getSelectedItems()) {
+            uris.add(doc.derivedUri);
+        }
+
+        Intent shareIntent = new Intent();
+        shareIntent.setAction(Intent.ACTION_SEND_MULTIPLE);
+        shareIntent.putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris);
+        shareIntent.setType("image/*");
+        startActivity(Intent.createChooser(shareIntent, "Share images to.."));
+    }
+
+    private void showDetailsDialog() {
+         if (adapter.getSelectedCount() != 1) return;
+         DocumentInfo doc = adapter.getSelectedItems().get(0);
+         String details = "Name: " + doc.displayName + "\n" +
+                          "Size: " + FileUtils.convertToHumanReadableSize(getContext(), doc.size) + "\n" +
+                          "Path: " + doc.path;
+         
+         new AlertDialog.Builder(getContext())
+             .setTitle("Details")
+             .setMessage(details)
+             .setPositiveButton("OK", null)
+             .show();
+    }
+
+    private void deleteSelectedFiles() {
+        List<DocumentInfo> selected = adapter.getSelectedItems();
+        new AlertDialog.Builder(getContext())
+            .setTitle("Delete " + selected.size() + " images?")
+            .setPositiveButton("Delete", (dialog, which) -> {
+                for (DocumentInfo doc : selected) {
+                    File file = new File(doc.path);
+                    if (FileUtils.deleteFile(file)) {
+                         imageList.remove(doc);
+                    }
+                    FileUtils.removeMediaStore(getContext(), file);
+                }
+                adapter.clearSelection();
+                adapter.notifyDataSetChanged();
+                loadImages();
+            })
+            .setNegativeButton("Cancel", null)
+            .show();
+    }
+
+    private void showRenameDialog(DocumentInfo doc) {
+        android.widget.EditText input = new android.widget.EditText(getContext());
+        input.setText(doc.displayName);
+        
+        new AlertDialog.Builder(getContext())
+            .setTitle("Rename")
+            .setView(input)
+            .setPositiveButton("Rename", (dialog, which) -> {
+                String newName = input.getText().toString();
+                if (!newName.isEmpty()) {
+                    File file = new File(doc.path);
+                    File newFile = new File(file.getParent(), newName);
+                    if (file.renameTo(newFile)) {
+                        doc.displayName = newName;
+                        doc.path = newFile.getAbsolutePath();
+                        FileUtils.updateMediaStore(getContext(), newFile.getAbsolutePath());
+                        FileUtils.removeMediaStore(getContext(), file);
+                        loadImages();
+                    } else {
+                        Toast.makeText(getContext(), "Rename failed", Toast.LENGTH_SHORT).show();
+                    }
+                }
+            })
+            .setNegativeButton("Cancel", null)
+            .show();
+    }
+
     private static class ImageAdapter extends RecyclerView.Adapter<ImageAdapter.ViewHolder> {
         private Context context;
         private List<DocumentInfo> images;
         private boolean isGrid;
+        
+        private boolean isSelectionMode = false;
+        private ArrayList<Integer> selectedItems = new ArrayList<>();
+        private OnItemClickListener listener;
+        private OnItemLongClickListener longListener;
+
+        public interface OnItemClickListener {
+            void onItemClick(int position);
+        }
+
+        public interface OnItemLongClickListener {
+            void onItemLongClick(int position);
+        }
+
+        public void setOnItemClickListener(OnItemClickListener listener) {
+            this.listener = listener;
+        }
+
+        public void setOnItemLongClickListener(OnItemLongClickListener listener) {
+            this.longListener = listener;
+        }
+
+        public void toggleSelection(int position) {
+            if (selectedItems.contains(position)) {
+                selectedItems.remove(Integer.valueOf(position));
+            } else {
+                selectedItems.add(position);
+            }
+            notifyItemChanged(position);
+        }
+
+        public void selectAll() {
+            selectedItems.clear();
+            for (int i = 0; i < images.size(); i++) {
+                selectedItems.add(i);
+            }
+            notifyDataSetChanged();
+        }
+
+        public void clearSelection() {
+            selectedItems.clear();
+            isSelectionMode = false;
+            notifyDataSetChanged();
+        }
+
+        public int getSelectedCount() {
+            return selectedItems.size();
+        }
+
+        public List<DocumentInfo> getSelectedItems() {
+            List<DocumentInfo> items = new ArrayList<>();
+            for (int i : selectedItems) {
+                if (i < images.size()) {
+                    items.add(images.get(i));
+                }
+            }
+            return items;
+        }
+
+        public void setSelectionMode(boolean selectionMode) {
+            isSelectionMode = selectionMode;
+        }
+
+        public boolean isSelectionMode() {
+            return isSelectionMode;
+        }
 
         public ImageAdapter(Context context, List<DocumentInfo> images, boolean isGrid) {
             this.context = context;
@@ -119,7 +431,6 @@ public class ImagesTabFragment extends Fragment {
         @NonNull
         @Override
         public ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
-            // Reuse video item layouts for consistency
             int layout = isGrid ? R.layout.item_video_grid : R.layout.item_video_list;
             View view = LayoutInflater.from(context).inflate(layout, parent, false);
             return new ViewHolder(view);
@@ -142,10 +453,33 @@ public class ImagesTabFragment extends Fragment {
                 .placeholder(R.drawable.ic_doc_image)
                 .into(holder.ivThumb);
                 
+            // Selection logic
+            boolean isSelected = selectedItems.contains(position);
+            
+            if (holder.ivCheck != null) {
+                holder.ivCheck.setVisibility(isSelected ? View.VISIBLE : View.GONE);
+            }
+            
+            if (isSelected) {
+                holder.ivThumb.setColorFilter(0x88000000); // Darken image
+                holder.itemView.setBackgroundColor(0xFFE3F2FD); // Light blue background
+            } else {
+                holder.ivThumb.setColorFilter(null);
+                holder.itemView.setBackgroundColor(0xFFFFFFFF); // White background
+            }
+            
             holder.itemView.setOnClickListener(v -> {
-                Intent intent = new Intent(context, com.nextguidance.filesexplorer.filemanager.smartfiles.activities.ImageViewerActivity.class);
-                intent.setData(img.derivedUri);
-                context.startActivity(intent);
+                if (listener != null) {
+                    listener.onItemClick(position);
+                }
+            });
+
+            holder.itemView.setOnLongClickListener(v -> {
+                if (longListener != null) {
+                    longListener.onItemLongClick(position);
+                    return true;
+                }
+                return false;
             });
         }
 
@@ -155,15 +489,16 @@ public class ImagesTabFragment extends Fragment {
         }
 
         static class ViewHolder extends RecyclerView.ViewHolder {
-            ImageView ivThumb, ivPlay;
+            ImageView ivThumb, ivPlay, ivCheck;
             TextView tvName, tvInfo, tvDuration;
             public ViewHolder(@NonNull View itemView) {
                 super(itemView);
                 ivThumb = itemView.findViewById(R.id.iv_thumbnail);
                 ivPlay = itemView.findViewById(R.id.iv_play);
+                ivCheck = itemView.findViewById(R.id.iv_check);
                 tvName = itemView.findViewById(R.id.tv_filename);
                 tvInfo = itemView.findViewById(R.id.tv_info);
-                tvDuration = itemView.findViewById(R.id.tv_duration); // Might be null in list view
+                tvDuration = itemView.findViewById(R.id.tv_duration);
             }
         }
     }
