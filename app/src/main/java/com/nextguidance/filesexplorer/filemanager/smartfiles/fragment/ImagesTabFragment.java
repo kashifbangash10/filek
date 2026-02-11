@@ -31,6 +31,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.bumptech.glide.Glide;
 import com.nextguidance.filesexplorer.filemanager.smartfiles.R;
 import com.nextguidance.filesexplorer.filemanager.smartfiles.activities.ImagesActivity;
+import com.nextguidance.filesexplorer.filemanager.smartfiles.dialogs.CopyMoveBottomSheet;
 import com.nextguidance.filesexplorer.filemanager.smartfiles.misc.FileUtils;
 import com.nextguidance.filesexplorer.filemanager.smartfiles.model.DocumentInfo;
 
@@ -227,11 +228,14 @@ public class ImagesTabFragment extends Fragment {
 
         View.OnClickListener listener = v -> {
             int id = v.getId();
+            ArrayList<String> paths = new ArrayList<>();
+            for (DocumentInfo doc : adapter.getSelectedItems()) paths.add(doc.path);
+
             if (id == R.id.action_copy) {
-                Toast.makeText(getContext(), "Copy not implemented yet", Toast.LENGTH_SHORT).show();
+                CopyMoveBottomSheet.newInstance(paths, false).show(getParentFragmentManager(), "copy");
                 mode.finish();
             } else if (id == R.id.action_move) {
-                Toast.makeText(getContext(), "Move not implemented yet", Toast.LENGTH_SHORT).show();
+                CopyMoveBottomSheet.newInstance(paths, true).show(getParentFragmentManager(), "move");
                 mode.finish();
             } else if (id == R.id.action_rename) {
                 if (adapter.getSelectedCount() == 1) {

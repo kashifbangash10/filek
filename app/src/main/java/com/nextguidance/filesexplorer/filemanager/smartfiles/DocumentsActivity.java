@@ -215,7 +215,7 @@ public class DocumentsActivity extends BaseActivity implements MenuItem.OnMenuIt
     private View mPasteBar;
     public List<File> mClipboardFiles = new ArrayList<>();
     private ArrayList<DocumentInfo> mClipboardDocs = new ArrayList<>();
-    private boolean mIsMoveMode = false;
+    public boolean mIsMoveMode = false;
     private Bundle mSavedInstanceState;
     private InterstitialAd mHomeInterstitialAd;
     private AdView mAdView;
@@ -278,6 +278,19 @@ public class DocumentsActivity extends BaseActivity implements MenuItem.OnMenuIt
         } else if (getIntent().getBooleanExtra("SHOW_FILES", false)) {
             mBottomNav.setSelectedItemId(R.id.nav_files);
             AnalysisDetailFragment.showInternalStorage(getSupportFragmentManager());
+            
+            // Handle Paste Mode from Intent
+            if (getIntent().hasExtra("PASTE_PATHS")) {
+                ArrayList<String> paths = getIntent().getStringArrayListExtra("PASTE_PATHS");
+                boolean isMove = getIntent().getBooleanExtra("PASTE_IS_MOVE", false);
+                if (paths != null && !paths.isEmpty()) {
+                    List<File> files = new ArrayList<>();
+                    for (String path : paths) {
+                        files.add(new File(path));
+                    }
+                    setPasteMode(true, files, null, isMove);
+                }
+            }
         } else {
             mBottomNav.setSelectedItemId(R.id.nav_home);
         }
@@ -287,10 +300,13 @@ public class DocumentsActivity extends BaseActivity implements MenuItem.OnMenuIt
         if (mPasteBar != null) {
             mPasteBar.findViewById(R.id.action_paste_cancel).setOnClickListener(v -> {
                 setPasteMode(false, null, null, false);
-                onBackPressed();
+                // Go back to where we came from or just reset
+                if (getSupportFragmentManager().getBackStackEntryCount() > 0) {
+                    onBackPressed();
+                }
             });
             mPasteBar.findViewById(R.id.action_paste_execute).setOnClickListener(v -> executePaste());
-
+            mPasteBar.findViewById(R.id.action_paste_create).setOnClickListener(v -> executePasteCreate());
         }
 
         initControls();
@@ -478,6 +494,8 @@ public class DocumentsActivity extends BaseActivity implements MenuItem.OnMenuIt
 
     @Override
     protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
         Set<String> categories = intent.getCategories();
         if (null != categories && categories.contains(BROWSABLE)) {
             try {
@@ -485,11 +503,23 @@ public class DocumentsActivity extends BaseActivity implements MenuItem.OnMenuIt
             } catch (Exception ignore) {
             }
         }
-        super.onNewIntent(intent);
         
         if (intent.getBooleanExtra("SHOW_FILES", false)) {
             if (mBottomNav != null) {
                 mBottomNav.setSelectedItemId(R.id.nav_files);
+            }
+            AnalysisDetailFragment.showInternalStorage(getSupportFragmentManager());
+            
+            if (intent.hasExtra("PASTE_PATHS")) {
+                ArrayList<String> paths = intent.getStringArrayListExtra("PASTE_PATHS");
+                boolean isMove = intent.getBooleanExtra("PASTE_IS_MOVE", false);
+                if (paths != null && !paths.isEmpty()) {
+                    List<File> files = new ArrayList<>();
+                    for (String path : paths) {
+                        files.add(new File(path));
+                    }
+                    setPasteMode(true, files, null, isMove);
+                }
             }
         } else if (intent.getBooleanExtra("SHOW_CLEAN", false)) {
             if (mBottomNav != null) {
@@ -2005,13 +2035,17 @@ public class DocumentsActivity extends BaseActivity implements MenuItem.OnMenuIt
             }
             if (mPasteBar != null) mPasteBar.setVisibility(View.VISIBLE);
             if (mBottomNav != null) mBottomNav.setVisibility(View.GONE);
+            if (mToolbar != null) mToolbar.setTitle(move ? "Move to" : "Paste to");
         } else {
             if (mClipboardFiles != null) mClipboardFiles.clear();
             if (mClipboardDocs != null) mClipboardDocs.clear();
             if (mPasteBar != null) mPasteBar.setVisibility(View.GONE);
             if (mBottomNav != null) mBottomNav.setVisibility(View.VISIBLE);
+            if (mToolbar != null) mToolbar.setTitle(getString(R.string.name));
         }
     }
+
+
 
     private void executePasteCreate() {
         FragmentManager fm = getSupportFragmentManager();

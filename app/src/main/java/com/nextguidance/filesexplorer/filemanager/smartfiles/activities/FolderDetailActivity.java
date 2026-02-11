@@ -33,6 +33,7 @@ import com.nextguidance.filesexplorer.filemanager.smartfiles.setting.SettingsAct
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 import com.nextguidance.filesexplorer.filemanager.smartfiles.R;
 import com.nextguidance.filesexplorer.filemanager.smartfiles.adapter.VideoGridAdapter;
+import com.nextguidance.filesexplorer.filemanager.smartfiles.dialogs.CopyMoveBottomSheet;
 import com.nextguidance.filesexplorer.filemanager.smartfiles.misc.FileUtils;
 import com.nextguidance.filesexplorer.filemanager.smartfiles.model.DocumentInfo;
 import java.io.File;
@@ -213,17 +214,23 @@ public class FolderDetailActivity extends AppCompatActivity {
 
         View.OnClickListener listener = v -> {
             int id = v.getId();
+            ArrayList<String> paths = new ArrayList<>();
+            for (DocumentInfo doc : adapter.getSelectedItems()) paths.add(doc.path);
+
             if (id == R.id.action_delete) {
                 deleteSelectedVideos();
                 mode.finish();
             } else if (id == R.id.action_rename) {
                 if (adapter.getSelectedCount() == 1) showRenameDialog(adapter.getSelectedItems().get(0));
                 else Toast.makeText(this, "Select only one video", Toast.LENGTH_SHORT).show();
+            } else if (id == R.id.action_copy) {
+                CopyMoveBottomSheet.newInstance(paths, false).show(getSupportFragmentManager(), "copy");
+                mode.finish();
+            } else if (id == R.id.action_move) {
+                CopyMoveBottomSheet.newInstance(paths, true).show(getSupportFragmentManager(), "move");
+                mode.finish();
             } else if (id == R.id.action_more) {
                 showMoreOptions(v);
-            } else {
-                Toast.makeText(this, "Not implemented yet", Toast.LENGTH_SHORT).show();
-                mode.finish();
             }
         };
 
@@ -420,5 +427,13 @@ public class FolderDetailActivity extends AppCompatActivity {
         long minutes = seconds / 60;
         seconds = seconds % 60;
         return String.format("%02d:%02d", minutes, seconds);
+    }
+    @Override
+    public void onBackPressed() {
+        if (actionMode != null) {
+            actionMode.finish();
+        } else {
+            super.onBackPressed();
+        }
     }
 }

@@ -26,9 +26,9 @@
         android:layout_height="wrap_content"
         android:minHeight="@dimen/list_item_height"
         android:paddingLeft="@dimen/list_item_padding"
-        android:paddingRight="@dimen/list_item_padding"
+        android:paddingRight="40dp"
         android:paddingStart="@dimen/list_item_padding"
-        android:paddingEnd="@dimen/list_item_padding"
+        android:paddingEnd="40dp"
         android:gravity="center_vertical"
         android:orientation="horizontal"
         android:baselineAligned="false">

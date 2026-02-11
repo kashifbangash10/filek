@@ -37,6 +37,34 @@
             android:textSize="12sp" />
     </LinearLayout>
 
+    <!-- Create Folder Button (Middle) -->
+    <LinearLayout
+        android:id="@+id/action_paste_create"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:background="?selectableItemBackground"
+        android:gravity="center"
+        android:clickable="true"
+        android:focusable="true"
+        android:orientation="vertical"
+        android:padding="8dp">
+
+        <ImageView
+            android:layout_width="24dp"
+            android:layout_height="24dp"
+            android:src="@drawable/ic_menu_new_folder"
+            android:tint="#FFFFFF" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:text="Create"
+            android:textColor="#FFFFFF"
+            android:textSize="12sp" />
+    </LinearLayout>
+
     <!-- Cancel Button (Right) -->
     <LinearLayout
         android:id="@+id/action_paste_cancel"

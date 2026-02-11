@@ -655,6 +655,12 @@
             android:screenOrientation="portrait"
             android:theme="@style/DocumentsTheme.Document" />
 
+        <activity
+            android:name="com.nextguidance.filesexplorer.filemanager.smartfiles.activities.FilePickerActivity"
+            android:screenOrientation="portrait"
+            android:theme="@style/DocumentsTheme.Document" />
+
+
         <service
             android:name="com.nextguidance.filesexplorer.filemanager.smartfiles.service.TransferService"
             android:enabled="true"

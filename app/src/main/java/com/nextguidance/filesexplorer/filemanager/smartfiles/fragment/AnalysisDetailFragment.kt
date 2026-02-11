@@ -31,6 +31,7 @@ import androidx.recyclerview.widget.RecyclerView
 import com.nextguidance.filesexplorer.filemanager.smartfiles.BaseActivity
 import com.nextguidance.filesexplorer.filemanager.smartfiles.DocumentsActivity
 import com.nextguidance.filesexplorer.filemanager.smartfiles.R
+import com.nextguidance.filesexplorer.filemanager.smartfiles.dialogs.CopyMoveBottomSheet
 import kotlinx.coroutines.*
 import java.io.File
 import java.io.Serializable
@@ -165,6 +166,7 @@ class AnalysisDetailFragment : Fragment() {
     private var storageInfoText: TextView? = null
     private var btnCleanerAction: Button? = null
     private var isCleanerMode = false
+    private var isDuplicateView = false
 
     private var isSelectionMode = false
     private val selectedItems = mutableSetOf<DetailItem>()
@@ -242,13 +244,22 @@ class AnalysisDetailFragment : Fragment() {
         val isInPasteMode = act != null && act.mClipboardFiles.isNotEmpty()
         
         if (isInPasteMode) {
-            displayTitle = "Paste to"
+            displayTitle = if (act?.mIsMoveMode == true) "Move to" else "Paste to"
             view?.findViewById<View>(R.id.path_indicator_container)?.visibility = View.VISIBLE
             
-            // Update path name
+            // Update path name (Breadcrumb style)
             val currentFolder = if (isInFolderNavigation && folderStack.isNotEmpty()) folderStack.peek() else Environment.getExternalStorageDirectory()
             val rootPath = Environment.getExternalStorageDirectory().absolutePath
-            view?.findViewById<TextView>(R.id.tv_path_name)?.text = if (currentFolder.absolutePath == rootPath) "Internal storage" else currentFolder.name
+            val pathName = if (currentFolder.absolutePath == rootPath) "Home > Internal storage" else "Home > Internal storage > ${currentFolder.name}"
+            view?.findViewById<TextView>(R.id.tv_path_name)?.text = pathName
+            
+            // Back arrow click in indicator
+            view?.findViewById<View>(R.id.btn_back_indicator)?.setOnClickListener {
+                if (!handleBackPressed()) {
+                    act?.setPasteMode(false, null, null, false)
+                    parentFragmentManager.popBackStack()
+                }
+            }
             
             // Update storage percentage
             val percent = getStorageUsagePercent()
@@ -484,13 +495,15 @@ class AnalysisDetailFragment : Fragment() {
                                     file = f
                                     isFolder = true
                                     isSelectable = true
-                                     icon = R.drawable.ic_root_folder
-                                     iconColor = getFolderIconColor(folder.name ?: "")
+                                    icon = getFolderIcon(folder.name ?: "")
+                                    iconColor = getFolderIconColor(folder.name ?: "")
+                                    val lowerName = folder.name?.lowercase() ?: ""
+                                    isPinned = lowerName == "dcim" || lowerName == "documents" || lowerName == "download" || lowerName == "pictures"
                                 })
                             }
                         }
-                        // Header handled by existing logic
                     } else {
+
                         // Quick load to avoid blank screen (Image 1 behavior)
                         val root = Environment.getExternalStorageDirectory()
                         openFolderInternally(root)
@@ -752,11 +765,12 @@ private fun startAnalysisScan() {
         
         when(op) {
             "Copy", "Move" -> {
-                val files = selected.mapNotNull { it.file }
-                if (files.isNotEmpty()) {
-                    (activity as? DocumentsActivity)?.setPasteMode(true, files, null, op == "Move")
+                val paths = selected.mapNotNull { it.file?.absolutePath }
+                if (paths.isNotEmpty()) {
+                    val pathsArrayList = ArrayList(paths)
+                    CopyMoveBottomSheet.newInstance(pathsArrayList, op == "Move")
+                        .show(parentFragmentManager, "copy_move")
                     exitSelectionMode()
-                    Toast.makeText(context, "${files.size} items ready to $op", Toast.LENGTH_SHORT).show()
                 }
             }
             "Share" -> {
@@ -772,23 +786,34 @@ private fun startAnalysisScan() {
     }
 
     fun onPasteRequested(files: List<File>, isMove: Boolean) {
-        val targetFolder = if (isInFolderNavigation) folderStack.peek() else null
+        val targetFolder = if (isInFolderNavigation && folderStack.isNotEmpty()) folderStack.peek() else Environment.getExternalStorageDirectory()
         
         if (targetFolder == null || !targetFolder.exists() || !targetFolder.isDirectory) {
-             Toast.makeText(context, "Please navigate to a folder to paste", Toast.LENGTH_SHORT).show()
+             Toast.makeText(context, "Cannot access target folder", Toast.LENGTH_SHORT).show()
              return
         }
 
         lifecycleScope.launch(Dispatchers.IO) {
             var successCount = 0
+            val contextSafe = activity?.applicationContext ?: return@launch
+            
             files.forEach { file ->
                 try {
                     val dest = File(targetFolder, file.name)
                     if (isMove) {
-                        if (file.renameTo(dest)) successCount++
+                        if (file.renameTo(dest)) {
+                            successCount++
+                            mediaScan(contextSafe, file.absolutePath)
+                            mediaScan(contextSafe, dest.absolutePath)
+                        }
                     } else {
-                        file.copyRecursively(dest, overwrite = true)
+                        if (file.isDirectory) {
+                            file.copyRecursively(dest, overwrite = true)
+                        } else {
+                            file.copyTo(dest, overwrite = true)
+                        }
                         successCount++
+                        mediaScan(contextSafe, dest.absolutePath)
                     }
                 } catch (e: Exception) {
                     android.util.Log.e(TAG, "Paste failed for ${file.name}", e)
@@ -798,9 +823,15 @@ private fun startAnalysisScan() {
             withContext(Dispatchers.Main) {
                 (activity as? DocumentsActivity)?.setPasteMode(false, null, null, false)
                 loadData(resetNavigation = false)
-                Toast.makeText(context, "Pasted $successCount items", Toast.LENGTH_SHORT).show()
+                Toast.makeText(contextSafe, "Successfully ${if (isMove) "moved" else "copied"} $successCount items", Toast.LENGTH_SHORT).show()
             }
         }
+    }
+
+    private fun mediaScan(context: android.content.Context, path: String) {
+        try {
+            android.media.MediaScannerConnection.scanFile(context, arrayOf(path), null, null)
+        } catch (e: Exception) {}
     }
 
     private fun shareFiles(files: List<File>) {
@@ -1094,12 +1125,16 @@ private fun startAnalysisScan() {
                                         isFolder = true
                                         icon = getFolderIcon(name ?: "")
                                         iconColor = getFolderIconColor(name ?: "")
+                                        val lowerName = name?.lowercase() ?: ""
+                                        isPinned = lowerName == "dcim" || lowerName == "documents" || lowerName == "download" || lowerName == "pictures"
                                         
                                         if (isInPasteMode) {
-                                            subtitle = getFileDate(file)
+                                            val date = getFileDate(file)
                                             val count = file.listFiles()?.size ?: 0
-                                            size = if (count == 1) "1 item" else "$count items"
+                                            subtitle = if (count == 1) "1 item | $date" else "$count items | $date"
+                                            size = null
                                         } else {
+
                                             // Try to get cached size, otherwise quick estimate
                                             val cachedFolder = cache?.allFoldersMap?.get(absPath)
                                             if (cachedFolder != null) {
@@ -1442,6 +1477,7 @@ private fun startAnalysisScan() {
         var file: File? = null
         var icon = 0
         var iconColor = 0
+        var isPinned = false
     }
 
     private inner class DetailAdapter(
@@ -1558,11 +1594,20 @@ private fun startAnalysisScan() {
             val checkbox: CompoundButton? = try { view.findViewById(R.id.checkbox) } catch (e: Exception) { null } // Changed to CompoundButton for CheckBox/RadioButton
             val percentage: TextView? = try { view.findViewById(R.id.percentage) } catch (e: Exception) { null }
             val usageBar: View? = try { view.findViewById(R.id.usage_bar) } catch (e: Exception) { null }
+            val ivPin: ImageView? = try { view.findViewById(R.id.iv_pin) } catch (e: Exception) { null }
 
             fun bind(item: DetailItem, showCheckbox: Boolean, isChecked: Boolean, scope: CoroutineScope) {
                 name.text = item.name ?: ""
-                path.text = ""
-                path.visibility = View.GONE
+                
+                val act = itemView.context as? DocumentsActivity
+                val isInPasteMode = act != null && act.mClipboardFiles.isNotEmpty()
+                
+                if (!isInPasteMode && (isDuplicateView || title == "Large files" || title == "Recent files")) {
+                    path.text = item.path ?: ""
+                    path.visibility = View.VISIBLE
+                } else {
+                    path.visibility = View.GONE
+                }
                 size.text = item.size ?: ""
                 size.visibility = if (item.size != null) View.VISIBLE else View.GONE
                 subtitle?.text = item.subtitle ?: ""
@@ -1593,12 +1638,28 @@ private fun startAnalysisScan() {
 
                 if (item.icon != 0) {
                     icon.setImageResource(item.icon)
-                    icon.scaleType = ImageView.ScaleType.CENTER
+                    icon.scaleType = ImageView.ScaleType.CENTER_INSIDE
                     icon.visibility = View.VISIBLE
-                    if (item.iconColor != 0 && !item.isApp) {
+                    
+                    if (item.isApp) {
+                        icon.colorFilter = null
+                    } else if (item.isFolder) {
+                        if (item.iconColor != 0) {
+                            icon.setColorFilter(item.iconColor, PorterDuff.Mode.SRC_IN)
+                        } else if (isInPasteMode) {
+                            icon.setColorFilter(0xFF2196F3.toInt(), PorterDuff.Mode.SRC_IN)
+                        } else {
+                            icon.colorFilter = null
+                        }
+                    } else if (item.iconColor != 0) {
                         icon.setColorFilter(item.iconColor, PorterDuff.Mode.SRC_IN)
+                    } else {
+                        icon.colorFilter = null
                     }
                 }
+                
+                ivPin?.visibility = if (item.isPinned) View.VISIBLE else View.GONE
+
 
                 if (item.isApp && item.packageName != null) {
                     scope.launch(Dispatchers.IO) {

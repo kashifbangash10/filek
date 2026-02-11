@@ -20,10 +20,21 @@
             android:visibility="gone">
 
             <ImageView
+                android:id="@+id/btn_back_indicator"
+                android:layout_width="24dp"
+                android:layout_height="24dp"
+                android:layout_centerVertical="true"
+                android:padding="2dp"
+                android:src="@drawable/ic_arrow_back"
+                app:tint="#757575" />
+
+            <ImageView
                 android:id="@+id/iv_path_home"
                 android:layout_width="20dp"
                 android:layout_height="20dp"
                 android:layout_centerVertical="true"
+                android:layout_toEndOf="@id/btn_back_indicator"
+                android:layout_marginStart="8dp"
                 android:src="@drawable/ic_root_home"
                 app:tint="#bdbdbd" />
 

@@ -31,6 +31,7 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.nextguidance.filesexplorer.filemanager.smartfiles.R;
 import com.nextguidance.filesexplorer.filemanager.smartfiles.dialogs.AudioPlayerBottomSheet;
+import com.nextguidance.filesexplorer.filemanager.smartfiles.dialogs.CopyMoveBottomSheet;
 import com.nextguidance.filesexplorer.filemanager.smartfiles.misc.FileUtils;
 import com.nextguidance.filesexplorer.filemanager.smartfiles.model.AudioInfo;
 
@@ -165,17 +166,23 @@ public class AlbumAudioActivity extends AppCompatActivity {
 
         View.OnClickListener listener = v -> {
             int id = v.getId();
+            ArrayList<String> paths = new ArrayList<>();
+            for (AudioInfo audio : adapter.getSelectedItems()) paths.add(audio.path);
+
             if (id == R.id.action_delete) {
                 deleteSelectedAudio();
                 mode.finish();
             } else if (id == R.id.action_rename) {
                 if (adapter.getSelectedCount() == 1) showRenameDialog(adapter.getSelectedItems().get(0));
                 else Toast.makeText(this, "Select only one song", Toast.LENGTH_SHORT).show();
+            } else if (id == R.id.action_copy) {
+                CopyMoveBottomSheet.newInstance(paths, false).show(getSupportFragmentManager(), "copy");
+                mode.finish();
+            } else if (id == R.id.action_move) {
+                CopyMoveBottomSheet.newInstance(paths, true).show(getSupportFragmentManager(), "move");
+                mode.finish();
             } else if (id == R.id.action_more) {
                 showMoreOptions(v);
-            } else {
-                Toast.makeText(this, "Not implemented yet", Toast.LENGTH_SHORT).show();
-                mode.finish();
             }
         };
 
@@ -285,10 +292,19 @@ public class AlbumAudioActivity extends AppCompatActivity {
     @Override
     public boolean onOptionsItemSelected(MenuItem item) {
         if (item.getItemId() == android.R.id.home) {
-            finish();
+            onBackPressed();
             return true;
         }
         return super.onOptionsItemSelected(item);
+    }
+
+    @Override
+    public void onBackPressed() {
+        if (actionMode != null) {
+            actionMode.finish();
+        } else {
+            super.onBackPressed();
+        }
     }
 
     private static class AudioAdapter extends RecyclerView.Adapter<AudioAdapter.ViewHolder> {
