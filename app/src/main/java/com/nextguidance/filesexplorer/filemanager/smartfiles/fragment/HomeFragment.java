@@ -369,7 +369,6 @@ public class HomeFragment extends RecyclerFragment implements HomeAdapter.OnItem
                     activity.onRootPicked(roots.getRecentsRoot(), mHomeRoot);
                 }
                 break;
-
             case R.id.action:
                 Bundle params = new Bundle();
                 if (item.commonInfo.rootInfo.isAppProcess()) {
@@ -653,40 +652,6 @@ public class HomeFragment extends RecyclerFragment implements HomeAdapter.OnItem
                 moreRoot.title = "More";
                 calculatedShortcuts.add(CommonInfo.from(moreRoot, TYPE_SHORTCUT));
 
-
-                /*// 10. WiFi Share
-                RootInfo transferRoot = roots.getTransferRoot();
-                if (transferRoot != null) {
-                    transferRoot = copyRootInfo(transferRoot);
-                    transferRoot.title = "WiFi Share";
-                    calculatedShortcuts.add(CommonInfo.from(transferRoot, TYPE_SHORTCUT));
-                }
-
-                // 11. Transfer to PC
-                RootInfo serverRoot = roots.getServerRoot();
-                if (serverRoot != null) {
-                    serverRoot = copyRootInfo(serverRoot);
-                    serverRoot.title = "Transfer to PC";
-                    calculatedShortcuts.add(CommonInfo.from(serverRoot, TYPE_SHORTCUT));
-                }
-
-                // 12. Cast Queue
-                RootInfo castRoot = roots.getCastRoot();
-                if (castRoot != null) {
-                    castRoot = copyRootInfo(castRoot);
-                    castRoot.title = "Cast Queue";
-                    calculatedShortcuts.add(CommonInfo.from(castRoot, TYPE_SHORTCUT));
-                }
-
-                // 13. Connections
-                RootInfo connectionsRoot = roots.getConnectionsRoot();
-                if (connectionsRoot != null) {
-                    connectionsRoot = copyRootInfo(connectionsRoot);
-                    connectionsRoot.title = "Connections";
-                    calculatedShortcuts.add(CommonInfo.from(connectionsRoot, TYPE_SHORTCUT));
-                }*/
-
-
             } catch (Exception e) {
                 e.printStackTrace();
             }
@@ -763,93 +728,6 @@ public class HomeFragment extends RecyclerFragment implements HomeAdapter.OnItem
                 if (cursor != null) {
                     cursor.close();
                 }
-            }
-            
-            return totalSize;
-        }
-
-        /**
-         * Documents ka size calculate karta hai
-         */
-        /**
-         * Documents ka size calculate karta hai
-         */
-        private long getDocumentsSize() {
-            long totalSize = 0;
-            
-            // Comprehensive list matching NonMediaDocumentsProvider + common types
-            String[] documentMimeTypes = {
-                "application/pdf",
-                "application/epub+zip",
-                "application/msword",
-                "application/vnd.openxmlformats-officedocument.wordprocessingml.document", // docx
-                "application/vnd.openxmlformats-officedocument.wordprocessingml.template",
-                "application/vnd.ms-excel",
-                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",      // xlsx
-                "application/vnd.openxmlformats-officedocument.spreadsheetml.template",
-                "application/vnd.ms-powerpoint",
-                "application/vnd.openxmlformats-officedocument.presentationml.presentation", // pptx
-                "application/vnd.openxmlformats-officedocument.presentationml.template",
-                "application/vnd.openxmlformats-officedocument.presentationml.slideshow",
-                "application/vnd.oasis.opendocument.text",
-                "application/vnd.oasis.opendocument.text-master",
-                "application/vnd.oasis.opendocument.text-template",
-                "application/vnd.oasis.opendocument.text-web",
-                "application/vnd.stardivision.writer",
-                "application/vnd.stardivision.writer-global",
-                "application/vnd.sun.xml.writer",
-                "application/vnd.sun.xml.writer.global",
-                "application/vnd.sun.xml.writer.template",
-                "application/x-abiword",
-                "application/x-kword",
-                "text/plain",
-                "text/html",
-                "text/xml",
-                "application/rtf"
-            };
-            
-            try {
-                Uri uri = MediaStore.Files.getContentUri("external");
-                String[] projection = {MediaStore.Files.FileColumns.SIZE};
-                
-                // Build selection string for IN clause
-                StringBuilder selection = new StringBuilder();
-                selection.append(MediaStore.Files.FileColumns.MIME_TYPE + " IN (");
-                for (int i = 0; i < documentMimeTypes.length; i++) {
-                    selection.append("?");
-                    if (i < documentMimeTypes.length - 1) {
-                        selection.append(",");
-                    }
-                }
-                selection.append(")");
-
-                Cursor cursor = null;
-                try {
-                    cursor = mContext.getContentResolver().query(
-                        uri,
-                        projection,
-                        selection.toString(),
-                        documentMimeTypes,
-                        null
-                    );
-                    
-                    if (cursor != null) {
-                        int sizeColumn = cursor.getColumnIndexOrThrow(
-                                MediaStore.Files.FileColumns.SIZE);
-                        while (cursor.moveToNext()) {
-                            long size = cursor.getLong(sizeColumn);
-                            if (size > 0) {
-                                totalSize += size;
-                            }
-                        }
-                    }
-                } finally {
-                    if (cursor != null) {
-                        cursor.close();
-                    }
-                }
-            } catch (Exception e) {
-                e.printStackTrace();
             }
             
             return totalSize;

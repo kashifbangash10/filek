@@ -281,7 +281,7 @@ public abstract class BaseActivity extends ActionBarActivity {
     private static String[] storagePermissions = new String[]{Manifest.permission.WRITE_EXTERNAL_STORAGE};
     public static final int REQUEST_STORAGE = 47;
 
-    protected void requestStoragePermissions() {
+    public void requestStoragePermissions() {
         if (PermissionUtil.isStorageAccess(this)) {
             again();
         } else {

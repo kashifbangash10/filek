@@ -8,12 +8,16 @@ import static com.nextguidance.filesexplorer.filemanager.smartfiles.misc.Connect
 import static com.nextguidance.filesexplorer.filemanager.smartfiles.misc.ConnectionUtils.ACTION_STOP_FTPSERVER;
 import static com.nextguidance.filesexplorer.filemanager.smartfiles.misc.ConnectionUtils.editConnection;
 import static com.nextguidance.filesexplorer.filemanager.smartfiles.misc.Utils.EXTRA_ROOT;
+import com.nextguidance.filesexplorer.filemanager.smartfiles.BaseActivity;
+import com.nextguidance.filesexplorer.filemanager.smartfiles.misc.PermissionUtil;
+
 
 import android.annotation.SuppressLint;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
+import android.content.SharedPreferences;
 import android.net.ConnectivityManager;
 import android.os.Bundle;
 import android.text.TextUtils;
@@ -35,6 +39,7 @@ import androidx.fragment.app.FragmentTransaction;
 import com.nextguidance.filesexplorer.filemanager.smartfiles.BuildConfig;
 import com.nextguidance.filesexplorer.filemanager.smartfiles.R;
 import com.nextguidance.filesexplorer.filemanager.smartfiles.common.BaseFragment;
+import com.nextguidance.filesexplorer.filemanager.smartfiles.dialogs.TransferToPCGuideDialog;
 import com.nextguidance.filesexplorer.filemanager.smartfiles.misc.ConnectionUtils;
 import com.nextguidance.filesexplorer.filemanager.smartfiles.misc.IconUtils;
 import com.nextguidance.filesexplorer.filemanager.smartfiles.misc.RootsCache;
@@ -49,6 +54,8 @@ import com.nextguidance.filesexplorer.filemanager.smartfiles.setting.SettingsAct
 public class ServerFragment extends BaseFragment implements View.OnClickListener {
 
     public static final String TAG = "ServerFragment";
+    private static final String PREFS_NAME = "AppPrefs";
+    private static final String KEY_PC_GUIDE_SEEN = "pc_transfer_guide_seen";
 
     private TextView status;
     private TextView username;
@@ -102,6 +109,9 @@ public class ServerFragment extends BaseFragment implements View.OnClickListener
         warning = (TextView) view.findViewById(R.id.warning);
         action = (Button) view.findViewById(R.id.action);
         action.setOnClickListener(this);
+        
+        // Show guide on first launch
+        showGuideOnFirstLaunch();
     }
 
     @Override
@@ -219,14 +229,19 @@ public class ServerFragment extends BaseFragment implements View.OnClickListener
         switch (view.getId()) {
             case R.id.action:
                 if (!ConnectionUtils.isServerRunning(getActivity())) {
-                    if (ConnectionUtils.isConnectedToLocalNetwork(getActivity()))
-                        startServer();
-                    else
-                        setText(warning, getString(R.string.local_no_connection));
+                    if (PermissionUtil.isStorageAccess(getActivity())) {
+                        if (ConnectionUtils.isConnectedToLocalNetwork(getActivity()))
+                            startServer();
+                        else
+                            setText(warning, getString(R.string.local_no_connection));
+                    } else {
+                        ((BaseActivity) getActivity()).requestStoragePermissions();
+                    }
                 } else {
                     stopServer();
                 }
                 break;
+
         }
     }
 
@@ -271,11 +286,25 @@ public class ServerFragment extends BaseFragment implements View.OnClickListener
     }
 
     public void showHelp() {
-        new AlertDialog.Builder(getActivity(),
-                R.style.AlertDialogStyle)
-                .setTitle("How to use Transfer to PC")
-                .setMessage(R.string.ftp_server_help_description)
-                .setPositiveButton("Got it!", null)
-                .show();
+        TransferToPCGuideDialog.show(getActivity());
+    }
+    
+    /**
+     * Shows the guide dialog automatically on first launch
+     */
+    private void showGuideOnFirstLaunch() {
+        SharedPreferences prefs = getActivity().getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+        boolean hasSeenGuide = prefs.getBoolean(KEY_PC_GUIDE_SEEN, false);
+        
+        if (!hasSeenGuide && getView() != null) {
+            // Show dialog after a short delay for better UX
+            getView().postDelayed(() -> {
+                if (isAdded() && getActivity() != null) {
+                    TransferToPCGuideDialog.show(getActivity());
+                    // Mark as seen
+                    prefs.edit().putBoolean(KEY_PC_GUIDE_SEEN, true).apply();
+                }
+            }, 800);
+        }
     }
 }

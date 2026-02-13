@@ -275,7 +275,7 @@ public class NetworkConnection  implements Durable, Parcelable {
 
     public static NetworkConnection fromRootInfo(Context context, RootInfo root) {
         Cursor cursor = null;
-        NetworkConnection networkConnection = new NetworkConnection();;
+        NetworkConnection networkConnection = new NetworkConnection();
         try {
             cursor = context.getContentResolver()
                     .query(ExplorerProvider.buildConnection(), null,
@@ -284,7 +284,10 @@ public class NetworkConnection  implements Durable, Parcelable {
                             , new String[]{root.rootId, root.path}, null);
             if (null != cursor && cursor.moveToFirst()) {
                 networkConnection = NetworkConnection.fromConnectionsCursor(cursor);
+            } else {
+                networkConnection = getDefaultServer(context);
             }
+
         } catch (Exception e) {
             Log.w(TAG, "Failed to load some roots from " + NetworkStorageProvider.AUTHORITY + ": " + e);
             CrashReportingManager.logException(e);

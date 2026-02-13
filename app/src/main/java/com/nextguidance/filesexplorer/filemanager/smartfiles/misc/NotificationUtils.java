@@ -36,10 +36,17 @@ public class NotificationUtils {
     public static final int FTP_NOTIFICATION_ID = 916;
 
     public static void createFtpNotification(Context context, Intent intent, int notification_id){
+        Notification notification = getFtpNotification(context, intent);
+        if (notification == null) return;
+        NotificationManagerCompat notificationManager = NotificationManagerCompat.from(context);
+        notificationManager.notify(notification_id, notification);
+    }
+
+    public static Notification getFtpNotification(Context context, Intent intent){
         RootsCache roots = DocumentsApplication.getRootsCache(context);
         RootInfo root = roots.getServerRoot();
         if(null == root){
-            return;
+            return null;
         }
         long when = System.currentTimeMillis();
 
@@ -51,12 +58,16 @@ public class NotificationUtils {
 
         Intent notificationIntent = new Intent(context, DocumentsActivity.class);
         notificationIntent.setData(root.getUri());
-        notificationIntent.putExtras(intent.getExtras());
+        if (intent.getExtras() != null) {
+            notificationIntent.putExtras(intent.getExtras());
+        }
         notificationIntent.setFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
         PendingIntent contentIntent = PendingIntent.getActivity(context, 0, notificationIntent, PendingIntent.FLAG_IMMUTABLE);
         Intent stopIntent = new Intent(ACTION_STOP_FTPSERVER);
         stopIntent.setPackage(BuildConfig.APPLICATION_ID);
-        stopIntent.putExtras(intent.getExtras());
+        if (intent.getExtras() != null) {
+            stopIntent.putExtras(intent.getExtras());
+        }
         PendingIntent stopPendingIntent = PendingIntent.getBroadcast(context, 0,
                 stopIntent, PendingIntent.FLAG_ONE_SHOT | PendingIntent.FLAG_IMMUTABLE);
 
@@ -93,9 +104,7 @@ public class NotificationUtils {
         NotificationCompat.Action stopAction = actionBuilder.build();
         builder.addAction(stopAction);
 
-        Notification notification = builder.build();
-        NotificationManagerCompat notificationManager = NotificationManagerCompat.from(context);
-        notificationManager.notify(notification_id, notification);
+        return builder.build();
     }
 
     public static void removeNotification(Context context, int notification_id){

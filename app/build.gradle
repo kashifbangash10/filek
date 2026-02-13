@@ -21,7 +21,7 @@ android {
     }
     
     defaultConfig {
-        applicationId "com.nextguidance.filesexplorer.filemanager.smartfiles"
+        applicationId "com.nextguidance.filesgooogle.fileexplorer.myfilemanagerx"
         minSdkVersion 21
         targetSdkVersion 35
         versionCode 17
@@ -47,10 +47,10 @@ android {
 
     signingConfigs {
         release {
-            storeFile file('D:\\nextguidance.jks')
-            storePassword 'nextguidance'
-            keyAlias 'nextguidance'
-            keyPassword 'nextguidance'
+            storeFile file('D:\\nextenglishapp.jks')
+            storePassword 'nextenglishapp'
+            keyAlias 'nextenglishapp'
+            keyPassword 'nextenglishapp'
             enableV1Signing true
             enableV2Signing true
         }

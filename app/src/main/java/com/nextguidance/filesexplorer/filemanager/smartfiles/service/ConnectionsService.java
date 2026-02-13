@@ -1,8 +1,13 @@
 package com.nextguidance.filesexplorer.filemanager.smartfiles.service;
 
 import android.os.Looper;
+import android.text.TextUtils;
 
 import org.apache.ftpserver.ConnectionConfigFactory;
+import org.apache.ftpserver.DataConnectionConfigurationFactory;
+import org.apache.ftpserver.filesystem.nativefs.NativeFileSystemFactory;
+
+
 import org.apache.ftpserver.FtpServer;
 import org.apache.ftpserver.FtpServerFactory;
 import org.apache.ftpserver.ftplet.Authority;
@@ -39,9 +44,26 @@ public class ConnectionsService extends NetworkServerService {
     public boolean launchServer() {
         ListenerFactory listenerFactory = new ListenerFactory();
         listenerFactory.setPort(ConnectionUtils.getAvailablePortForFTP());
+        java.net.InetAddress localAddress = ConnectionUtils.getLocalInetAddress(getApplicationContext());
+        if (localAddress != null) {
+            listenerFactory.setServerAddress(localAddress.getHostAddress());
+        }
 
         FtpServerFactory serverFactory = new FtpServerFactory();
+
+        DataConnectionConfigurationFactory dataConnectionConfigFactory = new DataConnectionConfigurationFactory();
+        dataConnectionConfigFactory.setPassivePorts("2221-2251");
+        if (localAddress != null) {
+            dataConnectionConfigFactory.setPassiveAddress(localAddress.getHostAddress());
+            dataConnectionConfigFactory.setPassiveExternalAddress(localAddress.getHostAddress());
+        }
+        listenerFactory.setDataConnectionConfiguration(dataConnectionConfigFactory.createDataConnectionConfiguration());
+
+
         serverFactory.addListener("default", listenerFactory.createListener());
+        serverFactory.setFileSystem(new NativeFileSystemFactory());
+
+
 
         ConnectionConfigFactory connectionConfigFactory = new ConnectionConfigFactory();
         connectionConfigFactory.setAnonymousLoginEnabled(getNetworkConnection().isAnonymousLogin());
@@ -50,9 +72,26 @@ public class ConnectionsService extends NetworkServerService {
         serverFactory.setConnectionConfig(connectionConfigFactory.createConnectionConfig());
 
         BaseUser user = new BaseUser();
-        user.setName(getNetworkConnection().getUserName());
-        user.setPassword(getNetworkConnection().getPassword());
-        user.setHomeDirectory(getNetworkConnection().getPath());
+        String userName = getNetworkConnection().getUserName();
+        String password = getNetworkConnection().getPassword();
+        String homeDir = getNetworkConnection().getPath();
+
+        if (TextUtils.isEmpty(userName)) {
+            userName = "anonymous";
+        }
+        if (password == null) {
+            password = "";
+        }
+        if (TextUtils.isEmpty(homeDir) || homeDir.equals("/")) {
+            homeDir = android.os.Environment.getExternalStorageDirectory().getAbsolutePath();
+        }
+        android.util.Log.d("FTP_SERVER", "Home directory: " + homeDir);
+
+
+
+        user.setName(userName);
+        user.setPassword(password);
+        user.setHomeDirectory(homeDir);
 
         List<Authority> list = new ArrayList<>();
         list.add(new WritePermission());

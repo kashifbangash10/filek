@@ -36,7 +36,11 @@ public class ConnectionsReceiver extends BroadcastReceiver {
                 serverService.putExtras(extras);
             }
             if (!ConnectionUtils.isServerRunning(context)) {
-                context.startService(serverService);
+                if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
+                    context.startForegroundService(serverService);
+                } else {
+                    context.startService(serverService);
+                }
             }
         } else if (ACTION_STOP_FTPSERVER.equals(action)) {
             Intent serverService = new Intent(context, ConnectionsService.class);
@@ -53,7 +57,11 @@ public class ConnectionsReceiver extends BroadcastReceiver {
             Intent serverService = new Intent(context, TransferService.class);
             serverService.setAction(action);
             if (!TransferHelper.isServerRunning(context)) {
-                context.startService(serverService);
+                if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
+                    context.startForegroundService(serverService);
+                } else {
+                    context.startService(serverService);
+                }
             }
         } else if (ACTION_STOP_LISTENING.equals(action)) {
             Intent serverService = new Intent(context, TransferService.class);

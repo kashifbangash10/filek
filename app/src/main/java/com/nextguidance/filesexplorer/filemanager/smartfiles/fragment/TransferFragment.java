@@ -12,6 +12,7 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
+import android.content.SharedPreferences;
 import android.content.res.Resources;
 import android.os.Bundle;
 import android.view.LayoutInflater;
@@ -31,6 +32,7 @@ import com.nextguidance.filesexplorer.filemanager.smartfiles.R;
 import com.nextguidance.filesexplorer.filemanager.smartfiles.ShareDeviceActivity;
 import com.nextguidance.filesexplorer.filemanager.smartfiles.adapter.TransferAdapter;
 import com.nextguidance.filesexplorer.filemanager.smartfiles.common.RecyclerFragment;
+import com.nextguidance.filesexplorer.filemanager.smartfiles.dialogs.WiFiShareGuideDialog;
 import com.nextguidance.filesexplorer.filemanager.smartfiles.directory.DividerItemDecoration;
 import com.nextguidance.filesexplorer.filemanager.smartfiles.service.TransferService;
 import com.nextguidance.filesexplorer.filemanager.smartfiles.transfer.TransferHelper;
@@ -40,6 +42,8 @@ public class TransferFragment extends RecyclerFragment
         implements TransferAdapter.OnItemClickListener {
 
     private static final String TAG = "TransferFragment";
+    private static final String PREFS_NAME = "AppPrefs";
+    private static final String KEY_GUIDE_SEEN = "wifi_share_guide_seen";
 
     private TransferAdapter mAdapter;
     private String emptyText;
@@ -90,7 +94,9 @@ public class TransferFragment extends RecyclerFragment
 
         ItemTouchHelper itemTouchHelper = new ItemTouchHelper(createItemTouchHelper());
         itemTouchHelper.attachToRecyclerView(getListView());
-
+        
+        // Show guide on first launch
+        showGuideOnFirstLaunch();
     }
 
     @Override
@@ -229,12 +235,29 @@ public class TransferFragment extends RecyclerFragment
         }
     };
 
+    /**
+     * Shows the WiFi Share usage guide dialog
+     */
     public void showHelp() {
-        new AlertDialog.Builder(getActivity(),
-                R.style.AlertDialogStyle)
-                .setTitle("How to use WiFi Share")
-                .setMessage(R.string.transfer_help_description)
-                .setPositiveButton("Got it!", null)
-                .show();
+        WiFiShareGuideDialog.show(getActivity());
+    }
+    
+    /**
+     * Shows the guide dialog automatically on first launch
+     */
+    private void showGuideOnFirstLaunch() {
+        SharedPreferences prefs = getActivity().getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+        boolean hasSeenGuide = prefs.getBoolean(KEY_GUIDE_SEEN, false);
+        
+        if (!hasSeenGuide && getView() != null) {
+            // Show dialog after a short delay for better UX
+            getView().postDelayed(() -> {
+                if (isAdded() && getActivity() != null) {
+                    WiFiShareGuideDialog.show(getActivity());
+                    // Mark as seen
+                    prefs.edit().putBoolean(KEY_GUIDE_SEEN, true).apply();
+                }
+            }, 800);
+        }
     }
 }

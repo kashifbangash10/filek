@@ -8,13 +8,20 @@ import android.os.IBinder;
 import android.os.Looper;
 import android.os.Message;
 import android.os.Process;
+import android.text.TextUtils;
+
 
 import com.nextguidance.filesexplorer.filemanager.smartfiles.misc.CrashReportingManager;
 import com.nextguidance.filesexplorer.filemanager.smartfiles.model.RootInfo;
 import com.nextguidance.filesexplorer.filemanager.smartfiles.network.NetworkConnection;
 import com.nextguidance.filesexplorer.filemanager.smartfiles.network.NetworkServiceHandler;
 
+import com.nextguidance.filesexplorer.filemanager.smartfiles.misc.NotificationUtils;
+import android.app.Notification;
+import com.nextguidance.filesexplorer.filemanager.smartfiles.misc.Utils;
+import android.content.pm.ServiceInfo;
 import static com.nextguidance.filesexplorer.filemanager.smartfiles.misc.ConnectionUtils.ACTION_FTPSERVER_FAILEDTOSTART;
+import static com.nextguidance.filesexplorer.filemanager.smartfiles.misc.NotificationUtils.FTP_NOTIFICATION_ID;
 import static com.nextguidance.filesexplorer.filemanager.smartfiles.misc.Utils.EXTRA_ROOT;
 
 public abstract class NetworkServerService extends Service {
@@ -74,14 +81,24 @@ public abstract class NetworkServerService extends Service {
             networkConnection = NetworkConnection.getDefaultServer(getApplicationContext());
         } else {
             networkConnection = NetworkConnection.fromRootInfo(getApplicationContext(), root);
+            if(null == networkConnection || TextUtils.isEmpty(networkConnection.getPath())){
+                networkConnection = NetworkConnection.getDefaultServer(getApplicationContext());
+            }
         }
+
 
         Message msg = serviceHandler.obtainMessage();
         msg.arg1 = MSG_START;
         serviceHandler.sendMessage(msg);
 
-
-
+        Notification notification = NotificationUtils.getFtpNotification(getApplicationContext(), intent);
+        if (notification != null) {
+            if (android.os.Build.VERSION.SDK_INT >= 34) {
+                startForeground(FTP_NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC);
+            } else {
+                startForeground(FTP_NOTIFICATION_ID, notification);
+            }
+        }
 
         return START_STICKY;
     }
