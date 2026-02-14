@@ -12,6 +12,7 @@ import android.view.LayoutInflater;
 import android.view.Menu;
 import android.view.MenuInflater;
 import android.view.MenuItem;
+import android.content.SharedPreferences;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.PopupMenu;
@@ -31,6 +32,7 @@ import com.nextguidance.filesexplorer.filemanager.smartfiles.adapter.Connections
 import com.nextguidance.filesexplorer.filemanager.smartfiles.cloud.CloudConnection;
 import com.nextguidance.filesexplorer.filemanager.smartfiles.common.DialogBuilder;
 import com.nextguidance.filesexplorer.filemanager.smartfiles.common.RecyclerFragment;
+import com.nextguidance.filesexplorer.filemanager.smartfiles.dialogs.ConnectionsGuideDialog;
 import com.nextguidance.filesexplorer.filemanager.smartfiles.directory.DividerItemDecoration;
 import com.nextguidance.filesexplorer.filemanager.smartfiles.misc.AnalyticsManager;
 import com.nextguidance.filesexplorer.filemanager.smartfiles.misc.ProviderExecutor;
@@ -62,6 +64,8 @@ public class ConnectionsFragment extends RecyclerFragment
         implements View.OnClickListener, FabSpeedDial.MenuListener, ConnectionsAdapter.OnItemClickListener {
 
     public static final String TAG = "ConnectionsFragment";
+    private static final String PREFS_NAME = "AppPrefs";
+    private static final String KEY_CONNECTIONS_GUIDE_SEEN = "connections_guide_seen";
 
     private ConnectionsAdapter mAdapter;
     private LoaderManager.LoaderCallbacks<Cursor> mCallbacks;
@@ -116,7 +120,9 @@ public class ConnectionsFragment extends RecyclerFragment
         }
 
             getListView().addItemDecoration(decoration);
-
+        
+        // Show guide on first launch
+        showGuideOnFirstLaunch();
     }
 
     @Override
@@ -216,6 +222,10 @@ public class ConnectionsFragment extends RecyclerFragment
 
     @Override
     public boolean onOptionsItemSelected(MenuItem item) {
+        if (item.getItemId() == R.id.action_connections_help) {
+            showHelp();
+            return true;
+        }
         menuItemAction(item);
         return super.onOptionsItemSelected(item);
     }
@@ -355,6 +365,33 @@ public class ConnectionsFragment extends RecyclerFragment
                 addConnection(getAppCompatActivity());
                 AnalyticsManager.logEvent("add_ftp");
                 break;
+        }
+    }
+
+    /**
+     * Shows the Connections usage guide dialog
+     */
+    public void showHelp() {
+        ConnectionsGuideDialog.show(getActivity());
+    }
+
+    /**
+     * Shows the guide dialog automatically on first launch
+     */
+    private void showGuideOnFirstLaunch() {
+        if (getActivity() == null) return;
+        SharedPreferences prefs = getActivity().getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+        boolean hasSeenGuide = prefs.getBoolean(KEY_CONNECTIONS_GUIDE_SEEN, false);
+
+        if (!hasSeenGuide && getView() != null) {
+            // Show dialog after a short delay for better UX
+            getView().postDelayed(() -> {
+                if (isAdded() && getActivity() != null) {
+                    ConnectionsGuideDialog.show(getActivity());
+                    // Mark as seen
+                    prefs.edit().putBoolean(KEY_CONNECTIONS_GUIDE_SEEN, true).apply();
+                }
+            }, 800);
         }
     }
 }

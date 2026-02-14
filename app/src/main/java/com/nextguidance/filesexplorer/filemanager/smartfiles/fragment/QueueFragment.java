@@ -1,5 +1,7 @@
 package com.nextguidance.filesexplorer.filemanager.smartfiles.fragment;
 
+import android.content.Context;
+import android.content.SharedPreferences;
 import android.content.res.Resources;
 import android.os.Bundle;
 import android.view.LayoutInflater;
@@ -29,6 +31,7 @@ import com.nextguidance.filesexplorer.filemanager.smartfiles.common.ActionBarAct
 import com.nextguidance.filesexplorer.filemanager.smartfiles.common.RecyclerFragment;
 import com.nextguidance.filesexplorer.filemanager.smartfiles.common.RecyclerFragment.OnItemClickListener;
 import com.nextguidance.filesexplorer.filemanager.smartfiles.directory.DividerItemDecoration;
+import com.nextguidance.filesexplorer.filemanager.smartfiles.dialogs.CastQueueGuideDialog;
 import com.nextguidance.filesexplorer.filemanager.smartfiles.misc.IconHelper;
 
 import static android.widget.LinearLayout.VERTICAL;
@@ -38,6 +41,8 @@ import static com.nextguidance.filesexplorer.filemanager.smartfiles.BaseActivity
 public class QueueFragment extends RecyclerFragment implements OnItemClickListener {
 
     private static final String TAG = "QueueFragment";
+    private static final String PREFS_NAME = "AppPrefs";
+    private static final String KEY_CAST_GUIDE_SEEN = "cast_queue_guide_seen";
 
     private QueueAdapter mAdapter;
     private Casty casty;
@@ -118,6 +123,9 @@ public class QueueFragment extends RecyclerFragment implements OnItemClickListen
         if (getActivity() instanceof com.nextguidance.filesexplorer.filemanager.smartfiles.DocumentsActivity) {
             ((com.nextguidance.filesexplorer.filemanager.smartfiles.DocumentsActivity) getActivity()).updateActionBar();
         }
+        
+        // Show guide on first launch
+        showGuideOnFirstLaunch();
     }
 
     @Override
@@ -131,6 +139,9 @@ public class QueueFragment extends RecyclerFragment implements OnItemClickListen
         switch (item.getItemId()) {
             case R.id.action_clear_queue:
                 CastUtils.clearQueue(casty);
+                return true;
+            case R.id.action_cast_help:
+                showHelp();
                 return true;
             default:
                 return super.onOptionsItemSelected(item);
@@ -216,5 +227,28 @@ public class QueueFragment extends RecyclerFragment implements OnItemClickListen
     public void onDestroyView() {
         ((ActionBarActivity)getActivity()).getSupportActionBar().setSubtitle(null);
         super.onDestroyView();
+    }
+    
+    public void showHelp() {
+        CastQueueGuideDialog.show(getActivity());
+    }
+    
+    /**
+     * Shows the guide dialog automatically on first launch
+     */
+    private void showGuideOnFirstLaunch() {
+        SharedPreferences prefs = getActivity().getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+        boolean hasSeenGuide = prefs.getBoolean(KEY_CAST_GUIDE_SEEN, false);
+        
+        if (!hasSeenGuide && getView() != null) {
+            // Show dialog after a short delay for better UX
+            getView().postDelayed(() -> {
+                if (isAdded() && getActivity() != null) {
+                    CastQueueGuideDialog.show(getActivity());
+                    // Mark as seen
+                    prefs.edit().putBoolean(KEY_CAST_GUIDE_SEEN, true).apply();
+                }
+            }, 800);
+        }
     }
 }
