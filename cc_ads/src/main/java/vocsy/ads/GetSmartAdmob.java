@@ -42,7 +42,7 @@ public class GetSmartAdmob extends AsyncTask<Void, Void, Boolean> {
     protected void onPostExecute(Boolean success) {
 
         if (AdsHandler.openAds != null && !AdsHandler.openAds.isEmpty() && !AdsHandler.openAds.equals("0")) {
-            AdsApplication.appOpenManager = new AppOpenManager(AdsApplication.getInstance());
+            AdsApplication.appOpenManager = new AppOpenManager(activity.getApplication());
         }
 
         listener.onFinish(success);

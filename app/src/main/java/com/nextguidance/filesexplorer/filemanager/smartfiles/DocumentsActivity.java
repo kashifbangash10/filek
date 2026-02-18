@@ -313,6 +313,9 @@ public class DocumentsActivity extends BaseActivity implements MenuItem.OnMenuIt
 
         if (mSavedInstanceState != null) {
             mState = mSavedInstanceState.getParcelable(EXTRA_STATE);
+            if (mState == null) {
+                buildDefaultState();
+            }
             mAuthenticated = mSavedInstanceState.getBoolean(EXTRA_AUTHENTICATED);
             mActionMode = mSavedInstanceState.getBoolean(EXTRA_ACTIONMODE);
         } else {
@@ -1100,6 +1103,7 @@ public class DocumentsActivity extends BaseActivity implements MenuItem.OnMenuIt
     }
 
     public void updateMenuItems(Menu menu) {
+        if (mState == null) return;
         final FragmentManager fm = getSupportFragmentManager();
         final RootInfo root = getCurrentRoot();
         final DocumentInfo cwd = getCurrentDirectory();
@@ -1524,9 +1528,13 @@ public class DocumentsActivity extends BaseActivity implements MenuItem.OnMenuIt
     };
 
     public RootInfo getCurrentRoot() {
+        if (mState == null || mState.stack == null) {
+            return null;
+        }
         if (mState.stack.root != null) {
             return mState.stack.root;
         } else {
+            if (mRoots == null) return null;
             return mState.action == ACTION_BROWSE ? mRoots.getDefaultRoot() : mRoots.getStorageRoot();
         }
     }
@@ -1544,6 +1552,7 @@ public class DocumentsActivity extends BaseActivity implements MenuItem.OnMenuIt
     }
 
     public DocumentInfo getCurrentDirectory() {
+        if (mState == null || mState.stack == null) return null;
         return mState.stack.peek();
     }
 
@@ -1570,6 +1579,7 @@ public class DocumentsActivity extends BaseActivity implements MenuItem.OnMenuIt
     }
 
     public boolean isCreateSupported() {
+        if (mState == null) return false;
         final DocumentInfo cwd = getCurrentDirectory();
         if (mState.action == ACTION_OPEN_TREE) {
             return cwd != null && cwd.isCreateSupported();
@@ -2453,7 +2463,9 @@ public class DocumentsActivity extends BaseActivity implements MenuItem.OnMenuIt
 
     public void invalidateMenu() {
         supportInvalidateOptionsMenu();
-        mActionMenu.setVisibility(showActionMenu() ? View.VISIBLE : View.GONE);
+        if (mActionMenu != null) {
+            mActionMenu.setVisibility(showActionMenu() ? View.VISIBLE : View.GONE);
+        }
     }
 
     @TargetApi(Build.VERSION_CODES.LOLLIPOP)
@@ -2506,6 +2518,7 @@ public class DocumentsActivity extends BaseActivity implements MenuItem.OnMenuIt
 
     public void upadateActionItems(RecyclerView currentView) {
 
+        if (mActionMenu == null) return;
         mActionMenu.attachToListView(currentView);
         RootInfo root = getCurrentRoot();
         if (null != root && root.isCloudStorage()) {
@@ -2521,6 +2534,7 @@ public class DocumentsActivity extends BaseActivity implements MenuItem.OnMenuIt
 
 
     private boolean showActionMenu() {
+        if (mState == null) return false;
         final RootInfo root = getCurrentRoot();
         return !RootInfo.isOtherRoot(root) &&
                 isCreateSupported() &&

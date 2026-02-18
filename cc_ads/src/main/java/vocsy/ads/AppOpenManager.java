@@ -23,7 +23,7 @@ public class AppOpenManager implements Application.ActivityLifecycleCallbacks, L
 
     private static final String LOG_TAG = "AppOpenManager";
     private static boolean isShowingAd = false;
-    private final AdsApplication myApplication;
+    private final Application myApplication;
     private AppOpenAd appOpenAd = null;
     private Activity currentActivity;
     private AppOpenAd.AppOpenAdLoadCallback loadCallback;
@@ -31,7 +31,7 @@ public class AppOpenManager implements Application.ActivityLifecycleCallbacks, L
     /**
      * Constructor
      */
-    public AppOpenManager(AdsApplication myApplication) {
+    public AppOpenManager(Application myApplication) {
         this.myApplication = myApplication;
         this.myApplication.registerActivityLifecycleCallbacks(this);
         ProcessLifecycleOwner.get().getLifecycle().addObserver(this);

@@ -60,6 +60,8 @@ import androidx.annotation.NonNull;
 import androidx.lifecycle.ProcessLifecycleOwner;
 import androidx.lifecycle.DefaultLifecycleObserver;
 import androidx.lifecycle.LifecycleOwner;
+import android.os.Handler;
+import android.os.Looper;
 import java.util.Arrays;
 import java.util.Date;
 
@@ -132,21 +134,29 @@ public class DocumentsApplication extends Application {
             FirebaseApp.initializeApp(this);
         }
 
+        // Configure WebView data directory for multi-process compatibility
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
+            String processName = getProcessName();
+            if (!getPackageName().equals(processName)) {
+                android.webkit.WebView.setDataDirectorySuffix(processName);
+            }
+        }
+
+        // Initialize AdMob
+        initializeAdMob();
+        
+        // Warm up WebView to initialize JavascriptEngine early
+        try {
+            new android.webkit.WebView(this).destroy();
+            Log.d("WebViewInit", "WebView warmed up successfully");
+        } catch (Exception e) {
+            Log.e("WebViewInit", "Failed to warm up WebView", e);
+        }
+
         if (!BuildConfig.DEBUG) {
             AnalyticsManager.intialize(getApplicationContext());
         }
-        
-        MobileAds.initialize(this, initializationStatus -> {
-            // Configure test devices for proper test ad loading
-            RequestConfiguration configuration = new RequestConfiguration.Builder()
-                    .setTestDeviceIds(Arrays.asList(AdRequest.DEVICE_ID_EMULATOR, "7D47643F84F98DA4D58DBD367E3DD4D3"))
-                    .build();
-            MobileAds.setRequestConfiguration(configuration);
-            
-            // Initialize App Open Ads after MobileAds is ready
-            initializeAppOpenAds();
-        });
-        
+
         sInstance = this;
         final ActivityManager am = (ActivityManager) getSystemService(Context.ACTIVITY_SERVICE);
         final int memoryClassBytes = am.getMemoryClass() * 1024 * 1024;
@@ -162,7 +172,6 @@ public class DocumentsApplication extends Application {
 
         final IntentFilter packageFilter = new IntentFilter();
         packageFilter.addAction(Intent.ACTION_PACKAGE_ADDED);
-        packageFilter.addAction(Intent.ACTION_PACKAGE_CHANGED);
         packageFilter.addAction(Intent.ACTION_PACKAGE_REMOVED);
         packageFilter.addAction(Intent.ACTION_PACKAGE_DATA_CLEARED);
         packageFilter.addDataScheme("package");
@@ -176,6 +185,29 @@ public class DocumentsApplication extends Application {
         if (Utils.hasOreo()) {
             NotificationUtils.createNotificationChannels(this);
         }
+    }
+
+    private void initializeAdMob() {
+        new Thread(() -> {
+            try {
+                // Set RequestConfiguration BEFORE initialization
+                RequestConfiguration configuration = new RequestConfiguration.Builder()
+                        .setTestDeviceIds(Arrays.asList(AdRequest.DEVICE_ID_EMULATOR, 
+                            "7D47643F84F98DA4D58DBD367E3DD4D3",
+                            "52828705723C3B259FBC6B738B3610A2"))
+                        .build();
+                MobileAds.setRequestConfiguration(configuration);
+
+                MobileAds.initialize(this, initializationStatus -> {
+                    new Handler(Looper.getMainLooper()).post(() -> {
+                        Log.d("AdMobInit", "MobileAds initialized successfully");
+                        initializeAppOpenAds();
+                    });
+                });
+            } catch (Exception e) {
+                Log.e("AdMobInit", "Failed to start initialization", e);
+            }
+        }).start();
     }
 
     public static synchronized DocumentsApplication getInstance() {
