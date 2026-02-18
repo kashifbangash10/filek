@@ -141,17 +141,9 @@ public class DocumentsApplication extends Application {
                 android.webkit.WebView.setDataDirectorySuffix(processName);
             }
         }
-
+        
         // Initialize AdMob
         initializeAdMob();
-        
-        // Warm up WebView to initialize JavascriptEngine early
-        try {
-            new android.webkit.WebView(this).destroy();
-            Log.d("WebViewInit", "WebView warmed up successfully");
-        } catch (Exception e) {
-            Log.e("WebViewInit", "Failed to warm up WebView", e);
-        }
 
         if (!BuildConfig.DEBUG) {
             AnalyticsManager.intialize(getApplicationContext());
@@ -181,33 +173,9 @@ public class DocumentsApplication extends Application {
         localeFilter.addAction(Intent.ACTION_LOCALE_CHANGED);
         registerReceiver(mCacheReceiver, localeFilter);
 
-
         if (Utils.hasOreo()) {
             NotificationUtils.createNotificationChannels(this);
         }
-    }
-
-    private void initializeAdMob() {
-        new Thread(() -> {
-            try {
-                // Set RequestConfiguration BEFORE initialization
-                RequestConfiguration configuration = new RequestConfiguration.Builder()
-                        .setTestDeviceIds(Arrays.asList(AdRequest.DEVICE_ID_EMULATOR, 
-                            "7D47643F84F98DA4D58DBD367E3DD4D3",
-                            "52828705723C3B259FBC6B738B3610A2"))
-                        .build();
-                MobileAds.setRequestConfiguration(configuration);
-
-                MobileAds.initialize(this, initializationStatus -> {
-                    new Handler(Looper.getMainLooper()).post(() -> {
-                        Log.d("AdMobInit", "MobileAds initialized successfully");
-                        initializeAppOpenAds();
-                    });
-                });
-            } catch (Exception e) {
-                Log.e("AdMobInit", "Failed to start initialization", e);
-            }
-        }).start();
     }
 
     public static synchronized DocumentsApplication getInstance() {
@@ -296,12 +264,13 @@ public class DocumentsApplication extends Application {
             public void onAdLoaded(@NonNull AppOpenAd ad) {
                 appOpenAd = ad;
                 loadTime = (new Date()).getTime();
-                Log.d("AppOpenAd", "App Open Ad loaded successfully");
+                Log.d("AppOpenAd", "SUCCESS: App Open Ad loaded successfully");
             }
             
             @Override
             public void onAdFailedToLoad(@NonNull LoadAdError loadAdError) {
-                Log.e("AppOpenAd", "Failed to load App Open Ad: " + loadAdError.getMessage());
+                Log.e("AppOpenAd", "ERROR: Failed to load App Open Ad: " + loadAdError.getMessage() + " Code: " + loadAdError.getCode());
+                Log.e("AppOpenAd", "Check if real ID is being used in debug or if account is ready.");
             }
         };
         
@@ -351,14 +320,7 @@ public class DocumentsApplication extends Application {
             return;
         }
 
-        if (!shouldShowNextAd) {
-            shouldShowNextAd = true;
-            Log.d("AppOpenAd", "Skipping ad this time based on 1-on-1 logic.");
-            return;
-        }
-
         Log.d("AppOpenAd", "Condition met, showing ad on activity: " + currentActivity.getClass().getSimpleName());
-        shouldShowNextAd = false;
         
         appOpenAd.setFullScreenContentCallback(new FullScreenContentCallback() {
             @Override
@@ -385,5 +347,28 @@ public class DocumentsApplication extends Application {
         });
         
         appOpenAd.show(currentActivity);
+    }
+
+    private void initializeAdMob() {
+        new Thread(() -> {
+            try {
+                // Configure Test Devices BEFORE initialization
+                RequestConfiguration configuration = new RequestConfiguration.Builder()
+                        .setTestDeviceIds(Arrays.asList(AdRequest.DEVICE_ID_EMULATOR, 
+                            "7D47643F84F98DA4D58DBD367E3DD4D3",
+                            "52828705723C3B259FBC6B738B3610A2"))
+                        .build();
+                MobileAds.setRequestConfiguration(configuration);
+
+                MobileAds.initialize(this, initializationStatus -> {
+                    new Handler(Looper.getMainLooper()).post(() -> {
+                        Log.d("AdMobInit", "MobileAds initialized successfully");
+                        initializeAppOpenAds();
+                    });
+                });
+            } catch (Exception e) {
+                Log.e("AdMobInit", "Failed to start initialization", e);
+            }
+        }).start();
     }
 }
