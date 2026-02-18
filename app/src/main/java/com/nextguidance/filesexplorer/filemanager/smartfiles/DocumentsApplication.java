@@ -49,6 +49,7 @@ import android.app.Application;
 import android.os.Bundle;
 import android.util.Log;
 import com.google.android.gms.ads.MobileAds;
+import com.google.android.gms.ads.RequestConfiguration;
 import com.google.firebase.FirebaseApp;
 import com.google.android.gms.ads.appopen.AppOpenAd;
 import com.google.android.gms.ads.AdRequest;
@@ -59,6 +60,7 @@ import androidx.annotation.NonNull;
 import androidx.lifecycle.ProcessLifecycleOwner;
 import androidx.lifecycle.DefaultLifecycleObserver;
 import androidx.lifecycle.LifecycleOwner;
+import java.util.Arrays;
 import java.util.Date;
 
 public class DocumentsApplication extends Application {
@@ -80,6 +82,7 @@ public class DocumentsApplication extends Application {
     private AppOpenAd appOpenAd = null;
     private Activity currentActivity;
     private static boolean isShowingAd = false;
+    private boolean shouldShowNextAd = true;
     private long loadTime = 0;
     private Casty mCasty;
 
@@ -134,6 +137,12 @@ public class DocumentsApplication extends Application {
         }
         
         MobileAds.initialize(this, initializationStatus -> {
+            // Configure test devices for proper test ad loading
+            RequestConfiguration configuration = new RequestConfiguration.Builder()
+                    .setTestDeviceIds(Arrays.asList(AdRequest.DEVICE_ID_EMULATOR, "7D47643F84F98DA4D58DBD367E3DD4D3"))
+                    .build();
+            MobileAds.setRequestConfiguration(configuration);
+            
             // Initialize App Open Ads after MobileAds is ready
             initializeAppOpenAds();
         });
@@ -235,7 +244,10 @@ public class DocumentsApplication extends Application {
         ProcessLifecycleOwner.get().getLifecycle().addObserver(new DefaultLifecycleObserver() {
             @Override
             public void onStart(@NonNull LifecycleOwner owner) {
-                showAppOpenAd();
+                // Short delay to ensure the activity is fully in foreground and ready
+                new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> {
+                    showAppOpenAd();
+                }, 500);
             }
         });
         
@@ -285,22 +297,41 @@ public class DocumentsApplication extends Application {
     }
     
     public void showAppOpenAd() {
+        Log.d("AppOpenAd", "showAppOpenAd called. isShowingAd: " + isShowingAd);
         if (isShowingAd) {
+            Log.d("AppOpenAd", "Ad is already showing, returning.");
             return;
         }
 
         if (!isAdAvailable()) {
+            Log.d("AppOpenAd", "Ad not available, fetching...");
             fetchAppOpenAd();
             return;
         }
         
-        if (currentActivity == null || currentActivity instanceof SplashActivity) {
+        if (currentActivity == null) {
+            Log.d("AppOpenAd", "currentActivity is null, returning.");
             return;
         }
+
+        if (currentActivity instanceof SplashActivity) {
+            Log.d("AppOpenAd", "Currently in SplashActivity, skipping ad show.");
+            return;
+        }
+
+        if (!shouldShowNextAd) {
+            shouldShowNextAd = true;
+            Log.d("AppOpenAd", "Skipping ad this time based on 1-on-1 logic.");
+            return;
+        }
+
+        Log.d("AppOpenAd", "Condition met, showing ad on activity: " + currentActivity.getClass().getSimpleName());
+        shouldShowNextAd = false;
         
         appOpenAd.setFullScreenContentCallback(new FullScreenContentCallback() {
             @Override
             public void onAdDismissedFullScreenContent() {
+                Log.d("AppOpenAd", "Ad dismissed");
                 appOpenAd = null;
                 isShowingAd = false;
                 fetchAppOpenAd();
@@ -308,16 +339,16 @@ public class DocumentsApplication extends Application {
             
             @Override
             public void onAdFailedToShowFullScreenContent(@NonNull com.google.android.gms.ads.AdError adError) {
+                Log.e("AppOpenAd", "Ad failed to show: " + adError.getMessage());
                 appOpenAd = null;
                 isShowingAd = false;
-                Log.e("AppOpenAd", "Failed to show: " + adError.getMessage());
                 fetchAppOpenAd();
             }
             
             @Override
             public void onAdShowedFullScreenContent() {
                 isShowingAd = true;
-                Log.d("AppOpenAd", "App Open Ad shown");
+                Log.d("AppOpenAd", "onAdShowedFullScreenContent callback received");
             }
         });
         

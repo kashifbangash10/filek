@@ -25,15 +25,7 @@
                 android:layout_height="match_parent"
                 android:gravity="center_vertical"
                 android:orientation="horizontal"
-                android:paddingHorizontal="12dp">
-
-                <ImageView
-                    android:id="@+id/btn_back"
-                    android:layout_width="48dp"
-                    android:layout_height="48dp"
-                    android:padding="12dp"
-                    android:src="@drawable/ic_arrow_back"
-                    app:tint="#FFFFFF" />
+                android:paddingHorizontal="16dp">
 
                 <TextView
                     android:id="@+id/toolbar_title"
@@ -43,8 +35,7 @@
                     android:text="Documents"
                     android:textColor="#FFFFFF"
                     android:textSize="20sp"
-                    android:textStyle="bold"
-                    android:layout_marginStart="4dp" />
+                    android:textStyle="bold" />
 
                 <ImageView
                     android:id="@+id/menu_search"

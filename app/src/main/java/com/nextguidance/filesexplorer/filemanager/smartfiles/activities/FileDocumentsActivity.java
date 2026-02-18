@@ -76,6 +76,8 @@ public class FileDocumentsActivity extends AppCompatActivity {
         Toolbar toolbar = findViewById(R.id.toolbar);
         setSupportActionBar(toolbar);
         if (getSupportActionBar() != null) {
+            getSupportActionBar().setDisplayHomeAsUpEnabled(true);
+            getSupportActionBar().setHomeAsUpIndicator(R.drawable.ic_arrow_back);
             getSupportActionBar().setDisplayShowTitleEnabled(false);
         }
 
@@ -88,7 +90,7 @@ public class FileDocumentsActivity extends AppCompatActivity {
 
         new TabLayoutMediator(tabLayout, viewPager, (tab, position) -> tab.setText(tabs[position])).attach();
 
-        findViewById(R.id.btn_back).setOnClickListener(v -> finish());
+        // findViewById(R.id.btn_back).setOnClickListener(v -> finish()); // Handled by onOptionsItemSelected now
         
         setupBottomNav();
         setupMenuListeners();
@@ -270,7 +272,7 @@ public class FileDocumentsActivity extends AppCompatActivity {
     @Override
     public boolean onOptionsItemSelected(MenuItem item) {
         if (item.getItemId() == android.R.id.home) {
-            finish();
+            onBackPressed();
             return true;
         }
         return super.onOptionsItemSelected(item);

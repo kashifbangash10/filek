@@ -445,6 +445,9 @@ public class DirectoryFragment extends DirectoryFragmentFlavour implements MenuI
     @Override
     public void onResume() {
         super.onResume();
+        if (getActivity() instanceof DocumentsActivity) {
+            ((DocumentsActivity) getActivity()).setAnalysisMode(false);
+        }
         updateDisplayState();
         onUninstall();
     }

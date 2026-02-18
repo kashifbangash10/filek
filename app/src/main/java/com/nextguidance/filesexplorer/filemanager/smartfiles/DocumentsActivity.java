@@ -865,6 +865,14 @@ public class DocumentsActivity extends BaseActivity implements MenuItem.OnMenuIt
                 mBottomNav.getMenu().findItem(R.id.nav_files).setChecked(true);
             }
         }
+
+        View bannerContainer = findViewById(R.id.banner_container);
+        if (bannerContainer != null) {
+            // Hide banner only on the main Analysis screen where native ads are displayed to avoid clutter.
+            // Detail screens (Large Files, Duplicates, etc.) should keep the banner visible.
+            boolean isMainAnalysis = getString(R.string.root_analysis).equals(title);
+            bannerContainer.setVisibility((active && isMainAnalysis) ? View.GONE : View.VISIBLE);
+        }
     }
 
     public void loadHomeInterstitial(final boolean showImmediately) {

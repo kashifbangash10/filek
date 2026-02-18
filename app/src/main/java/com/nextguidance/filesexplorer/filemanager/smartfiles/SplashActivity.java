@@ -30,6 +30,10 @@ public class SplashActivity extends AppCompatActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        if (!isTaskRoot()) {
+            finish();
+            return;
+        }
         super.onCreate(savedInstanceState);
         setTheme(R.style.DocumentsTheme_Splash); // Ensuring correct theme is used
         setContentView(R.layout.activity_splash_temp);

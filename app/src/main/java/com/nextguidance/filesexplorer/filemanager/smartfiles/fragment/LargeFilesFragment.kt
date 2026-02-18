@@ -83,7 +83,6 @@ class LargeFilesFragment : Fragment() {
         (activity as? DocumentsActivity)?.let { act ->
             act.setAnalysisMode(true, "Large Files")
             act.supportActionBar?.hide()
-            act.findViewById<View>(R.id.banner_container)?.visibility = View.GONE
         }
     }
 
@@ -91,7 +90,6 @@ class LargeFilesFragment : Fragment() {
         super.onStop()
         (activity as? DocumentsActivity)?.let { act ->
             act.supportActionBar?.show()
-            act.findViewById<View>(R.id.banner_container)?.visibility = View.VISIBLE
         }
     }
 

@@ -77,7 +77,7 @@ android {
         }
         debug {
             // --- ALWAYS USE TEST IDS FOR DEBUG TO KEEP YOUR ACCOUNT SAFE ---
-            resValue "string", "admob_app_id", "\"ca-app-pub-3940256099942544~3347511713\""
+            resValue "string", "admob_app_id", "\"ca-app-pub-4829739773020339~3106234319\""
             resValue "string", "admob_banner", "\"ca-app-pub-3940256099942544/6300978111\""
             resValue "string", "admob_interstitial", "\"ca-app-pub-3940256099942544/1033173712\""
             resValue "string", "admob_native", "\"ca-app-pub-3940256099942544/2247696110\""
