@@ -3,8 +3,6 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:installLocation="auto">
 
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"/>
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CAMERA"/>
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
     <uses-permission android:name="android.permission.MANAGE_DOCUMENT" />
@@ -75,7 +73,7 @@
         android:required="false" />
 
     <application
-        android:name="com.nextguidance.filesexplorer.filemanager.smartfiles.DocumentsApplication"
+        android:name="com.nextenglishapp.filesgooogle.fileexplorer.myfilemanagerx.DocumentsApplication"
         android:allowBackup="true"
         android:banner="@drawable/banner"
         android:icon="@drawable/ic_launcher"
@@ -106,11 +104,11 @@
 
         <meta-data
             android:name="com.google.android.gms.cast.framework.OPTIONS_PROVIDER_CLASS_NAME"
-            android:value="com.nextguidance.filesexplorer.filemanager.smartfiles.cast.CastOptionsProvider" />
+            android:value="com.nextenglishapp.filesgooogle.fileexplorer.myfilemanagerx.cast.CastOptionsProvider" />
 
 
         <activity
-            android:name="com.nextguidance.filesexplorer.filemanager.smartfiles.SplashActivity"
+            android:name="com.nextenglishapp.filesgooogle.fileexplorer.myfilemanagerx.SplashActivity"
             android:exported="true"
             android:theme="@style/DocumentsTheme.Splash"
             android:screenOrientation="portrait"
@@ -123,10 +121,11 @@
         </activity>
 
         <activity
-            android:name="com.nextguidance.filesexplorer.filemanager.smartfiles.DocumentsActivity"
+            android:name="com.nextenglishapp.filesgooogle.fileexplorer.myfilemanagerx.DocumentsActivity"
             android:exported="true"
             android:launchMode="singleTask"
-            android:theme="@style/DocumentsTheme.Document">
+            android:theme="@style/DocumentsTheme.Document"
+            android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.OPEN_DOCUMENT" />
 
@@ -185,7 +184,7 @@
                 android:value="true" />
         </activity>
         <activity
-            android:name="com.nextguidance.filesexplorer.filemanager.smartfiles.StandaloneActivity"
+            android:name="com.nextenglishapp.filesgooogle.fileexplorer.myfilemanagerx.StandaloneActivity"
             android:exported="true"
             android:theme="@style/DocumentsTheme.Document">
             
@@ -203,7 +202,7 @@
         </activity>
 
         <activity
-            android:name="com.nextguidance.filesexplorer.filemanager.smartfiles.activities.VideoPlayerActivity"
+            android:name="com.nextenglishapp.filesgooogle.fileexplorer.myfilemanagerx.activities.VideoPlayerActivity"
             android:theme="@style/ViewerTheme"
             android:maxAspectRatio="2.4"
             android:resizeableActivity="true"
@@ -211,61 +210,61 @@
             android:exported="false" />
 
         <activity
-            android:name="com.nextguidance.filesexplorer.filemanager.smartfiles.activities.ImageViewerActivity"
+            android:name="com.nextenglishapp.filesgooogle.fileexplorer.myfilemanagerx.activities.ImageViewerActivity"
             android:theme="@style/ViewerTheme"
             android:exported="false" />
 
         <activity
-            android:name="com.nextguidance.filesexplorer.filemanager.smartfiles.activities.DocumentViewerActivity"
+            android:name="com.nextenglishapp.filesgooogle.fileexplorer.myfilemanagerx.activities.DocumentViewerActivity"
             android:theme="@style/ViewerTheme.Light"
             android:exported="true" />
 
         <activity
-            android:name="com.nextguidance.filesexplorer.filemanager.smartfiles.activities.VideosActivity"
+            android:name="com.nextenglishapp.filesgooogle.fileexplorer.myfilemanagerx.activities.VideosActivity"
             android:theme="@style/DocumentsTheme"
             android:exported="false" />
 
         <activity
-            android:name="com.nextguidance.filesexplorer.filemanager.smartfiles.activities.FolderDetailActivity"
+            android:name="com.nextenglishapp.filesgooogle.fileexplorer.myfilemanagerx.activities.FolderDetailActivity"
             android:theme="@style/DocumentsTheme"
             android:exported="false" />
 
         <activity
-            android:name="com.nextguidance.filesexplorer.filemanager.smartfiles.activities.ImagesActivity"
+            android:name="com.nextenglishapp.filesgooogle.fileexplorer.myfilemanagerx.activities.ImagesActivity"
             android:theme="@style/DocumentsTheme"
             android:exported="false" />
 
         <activity
-            android:name="com.nextguidance.filesexplorer.filemanager.smartfiles.activities.AlbumImagesActivity"
+            android:name="com.nextenglishapp.filesgooogle.fileexplorer.myfilemanagerx.activities.AlbumImagesActivity"
             android:theme="@style/DocumentsTheme"
             android:exported="false" />
 
         <activity
-            android:name="com.nextguidance.filesexplorer.filemanager.smartfiles.activities.AudioActivity"
+            android:name="com.nextenglishapp.filesgooogle.fileexplorer.myfilemanagerx.activities.AudioActivity"
             android:theme="@style/DocumentsTheme"
             android:exported="false" />
 
         <activity
-            android:name="com.nextguidance.filesexplorer.filemanager.smartfiles.activities.AlbumAudioActivity"
+            android:name="com.nextenglishapp.filesgooogle.fileexplorer.myfilemanagerx.activities.AlbumAudioActivity"
             android:theme="@style/DocumentsTheme"
             android:exported="false" />
 
         <activity
-            android:name="com.nextguidance.filesexplorer.filemanager.smartfiles.activities.FileDocumentsActivity"
+            android:name="com.nextenglishapp.filesgooogle.fileexplorer.myfilemanagerx.activities.FileDocumentsActivity"
             android:theme="@style/DocumentsTheme"
             android:exported="false" />
 
         <activity
-            android:name="com.nextguidance.filesexplorer.filemanager.smartfiles.activities.PdfViewerActivity"
+            android:name="com.nextenglishapp.filesgooogle.fileexplorer.myfilemanagerx.activities.PdfViewerActivity"
             android:theme="@style/ViewerTheme"
             android:exported="false" />
 
         <!-- Video Player Alias -->
         <activity-alias
-            android:name="com.nextguidance.filesexplorer.filemanager.smartfiles.VideoPlayerAlias"
+            android:name="com.nextenglishapp.filesgooogle.fileexplorer.myfilemanagerx.VideoPlayerAlias"
             android:label="File Manager - Video Player"
             android:icon="@drawable/ic_launcher"
-            android:targetActivity="com.nextguidance.filesexplorer.filemanager.smartfiles.activities.VideoPlayerActivity"
+            android:targetActivity="com.nextenglishapp.filesgooogle.fileexplorer.myfilemanagerx.activities.VideoPlayerActivity"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
@@ -276,10 +275,10 @@
 
         <!-- Image Viewer Alias -->
         <activity-alias
-            android:name="com.nextguidance.filesexplorer.filemanager.smartfiles.ImageViewerAlias"
+            android:name="com.nextenglishapp.filesgooogle.fileexplorer.myfilemanagerx.ImageViewerAlias"
             android:label="File Manager - Image Viewer"
             android:icon="@drawable/ic_launcher"
-            android:targetActivity="com.nextguidance.filesexplorer.filemanager.smartfiles.activities.ImageViewerActivity"
+            android:targetActivity="com.nextenglishapp.filesgooogle.fileexplorer.myfilemanagerx.activities.ImageViewerActivity"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
@@ -290,10 +289,10 @@
 
         <!-- Audio Player Alias (Using Video Player for now) -->
         <activity-alias
-            android:name="com.nextguidance.filesexplorer.filemanager.smartfiles.AudioPlayerAlias"
+            android:name="com.nextenglishapp.filesgooogle.fileexplorer.myfilemanagerx.AudioPlayerAlias"
             android:label="File Manager - Audio Player"
             android:icon="@drawable/ic_launcher"
-            android:targetActivity="com.nextguidance.filesexplorer.filemanager.smartfiles.activities.VideoPlayerActivity"
+            android:targetActivity="com.nextenglishapp.filesgooogle.fileexplorer.myfilemanagerx.activities.VideoPlayerActivity"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
@@ -304,10 +303,10 @@
 
         <!-- Document Viewer Alias -->
         <activity-alias
-            android:name="com.nextguidance.filesexplorer.filemanager.smartfiles.DocumentViewerAlias"
+            android:name="com.nextenglishapp.filesgooogle.fileexplorer.myfilemanagerx.DocumentViewerAlias"
             android:label="File Manager - Viewer"
             android:icon="@drawable/ic_launcher"
-            android:targetActivity="com.nextguidance.filesexplorer.filemanager.smartfiles.activities.DocumentViewerActivity"
+            android:targetActivity="com.nextenglishapp.filesgooogle.fileexplorer.myfilemanagerx.activities.DocumentViewerActivity"
             android:exported="true">
             <intent-filter android:priority="100">
                 <action android:name="android.intent.action.VIEW" />
@@ -326,10 +325,10 @@
 
         <!-- Archive Extractor Alias -->
         <activity-alias
-            android:name="com.nextguidance.filesexplorer.filemanager.smartfiles.ArchiveExtractorAlias"
+            android:name="com.nextenglishapp.filesgooogle.fileexplorer.myfilemanagerx.ArchiveExtractorAlias"
             android:label="File Manager - Extract"
             android:icon="@drawable/ic_launcher"
-            android:targetActivity="com.nextguidance.filesexplorer.filemanager.smartfiles.StandaloneActivity"
+            android:targetActivity="com.nextenglishapp.filesgooogle.fileexplorer.myfilemanagerx.StandaloneActivity"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
@@ -345,7 +344,7 @@
 
 
         <activity
-            android:name="com.nextguidance.filesexplorer.filemanager.smartfiles.setting.SettingsActivity"
+            android:name="com.nextenglishapp.filesgooogle.fileexplorer.myfilemanagerx.setting.SettingsActivity"
             android:exported="true"
             android:label="@string/menu_settings"
             android:theme="@style/DocumentsTheme.Setting">
@@ -354,7 +353,7 @@
                 android:value="true" />
         </activity>
         <activity
-            android:name="com.nextguidance.filesexplorer.filemanager.smartfiles.AboutActivity"
+            android:name="com.nextenglishapp.filesgooogle.fileexplorer.myfilemanagerx.AboutActivity"
             android:label="About"
             android:theme="@style/DocumentsTheme.Document">
             <meta-data
@@ -363,7 +362,7 @@
         </activity>
 
         <receiver
-            android:name="com.nextguidance.filesexplorer.filemanager.smartfiles.receiver.PackageReceiver"
+            android:name="com.nextenglishapp.filesgooogle.fileexplorer.myfilemanagerx.receiver.PackageReceiver"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.PACKAGE_FULLY_REMOVED" />
@@ -374,7 +373,7 @@
         </receiver>
 
         <receiver
-            android:name="com.nextguidance.filesexplorer.filemanager.smartfiles.receiver.MountReceiver"
+            android:name="com.nextenglishapp.filesgooogle.fileexplorer.myfilemanagerx.receiver.MountReceiver"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MEDIA_MOUNTED" />
@@ -388,7 +387,7 @@
         </receiver>
 
         <activity
-            android:name="com.nextguidance.filesexplorer.filemanager.smartfiles.NoteActivity"
+            android:name="com.nextenglishapp.filesgooogle.fileexplorer.myfilemanagerx.NoteActivity"
             android:configChanges="keyboardHidden|orientation"
             android:exported="true"
             android:screenOrientation="sensor"
@@ -408,7 +407,7 @@
         </activity>
 
         <receiver
-            android:name="com.nextguidance.filesexplorer.filemanager.smartfiles.receiver.ConnectionsReceiver"
+            android:name="com.nextenglishapp.filesgooogle.fileexplorer.myfilemanagerx.receiver.ConnectionsReceiver"
             android:enabled="true"
             android:exported="true">
             <intent-filter>
@@ -422,12 +421,12 @@
         </receiver>
 
         <service
-            android:name="com.nextguidance.filesexplorer.filemanager.smartfiles.service.ConnectionsService"
+            android:name="com.nextenglishapp.filesgooogle.fileexplorer.myfilemanagerx.service.ConnectionsService"
             android:enabled="true"
             android:foregroundServiceType="dataSync"
             android:exported="true" />
         <service
-            android:name="com.nextguidance.filesexplorer.filemanager.smartfiles.service.ServerTileService"
+            android:name="com.nextenglishapp.filesgooogle.fileexplorer.myfilemanagerx.service.ServerTileService"
             android:exported="true"
             android:icon="@drawable/ic_root_server"
             android:label="@string/toggle_messages"
@@ -438,7 +437,7 @@
         </service>
 
         <service
-            android:name="com.nextguidance.filesexplorer.filemanager.smartfiles.service.TransferTileService"
+            android:name="com.nextenglishapp.filesgooogle.fileexplorer.myfilemanagerx.service.TransferTileService"
             android:exported="true"
             android:icon="@drawable/ic_root_transfer"
             android:label="@string/transfer_toggle_messages"
@@ -449,147 +448,147 @@
         </service>
 
         <provider
-            android:name="com.nextguidance.filesexplorer.filemanager.smartfiles.provider.ContentProvider"
+            android:name="com.nextenglishapp.filesgooogle.fileexplorer.myfilemanagerx.provider.ContentProvider"
             android:authorities="${applicationId}.roots"
             android:enabled="true"
             android:exported="true" />
 
         <provider
-            android:name="com.nextguidance.filesexplorer.filemanager.smartfiles.provider.RecentsProvider"
+            android:name="com.nextenglishapp.filesgooogle.fileexplorer.myfilemanagerx.provider.RecentsProvider"
             android:authorities="${applicationId}.recents"
             android:exported="true"
             android:grantUriPermissions="true"
             android:permission="android.permission.MANAGE_DOCUMENT">
             <intent-filter>
-                <action android:name="com.nextguidance.filesexplorer.filemanager.smartfiles.action.DOCUMENTS_PROVIDER" />
+                <action android:name="com.nextenglishapp.filesgooogle.fileexplorer.myfilemanagerx.action.DOCUMENTS_PROVIDER" />
             </intent-filter>
         </provider>
         <provider
-            android:name="com.nextguidance.filesexplorer.filemanager.smartfiles.provider.ExternalStorageProvider"
+            android:name="com.nextenglishapp.filesgooogle.fileexplorer.myfilemanagerx.provider.ExternalStorageProvider"
             android:authorities="${applicationId}.externalstorage.documents"
             android:exported="true"
             android:grantUriPermissions="true"
             android:permission="android.permission.MANAGE_DOCUMENT">
             <intent-filter>
-                <action android:name="com.nextguidance.filesexplorer.filemanager.smartfiles.action.DOCUMENTS_PROVIDER" />
+                <action android:name="com.nextenglishapp.filesgooogle.fileexplorer.myfilemanagerx.action.DOCUMENTS_PROVIDER" />
             </intent-filter>
         </provider>
         <provider
-            android:name="com.nextguidance.filesexplorer.filemanager.smartfiles.provider.MediaDocumentsProvider"
+            android:name="com.nextenglishapp.filesgooogle.fileexplorer.myfilemanagerx.provider.MediaDocumentsProvider"
             android:authorities="${applicationId}.media.documents"
             android:exported="true"
             android:grantUriPermissions="true"
             android:permission="android.permission.MANAGE_DOCUMENT">
             <intent-filter>
-                <action android:name="com.nextguidance.filesexplorer.filemanager.smartfiles.action.DOCUMENTS_PROVIDER" />
+                <action android:name="com.nextenglishapp.filesgooogle.fileexplorer.myfilemanagerx.action.DOCUMENTS_PROVIDER" />
             </intent-filter>
         </provider>
         <provider
-            android:name="com.nextguidance.filesexplorer.filemanager.smartfiles.provider.NonMediaDocumentsProvider"
+            android:name="com.nextenglishapp.filesgooogle.fileexplorer.myfilemanagerx.provider.NonMediaDocumentsProvider"
             android:authorities="${applicationId}.nonmedia.documents"
             android:exported="true"
             android:grantUriPermissions="true"
             android:permission="android.permission.MANAGE_DOCUMENT">
             <intent-filter>
-                <action android:name="com.nextguidance.filesexplorer.filemanager.smartfiles.action.DOCUMENTS_PROVIDER" />
+                <action android:name="com.nextenglishapp.filesgooogle.fileexplorer.myfilemanagerx.action.DOCUMENTS_PROVIDER" />
             </intent-filter>
         </provider>
         <provider
-            android:name="com.nextguidance.filesexplorer.filemanager.smartfiles.provider.AppsProvider"
+            android:name="com.nextenglishapp.filesgooogle.fileexplorer.myfilemanagerx.provider.AppsProvider"
             android:authorities="${applicationId}.apps.documents"
             android:exported="true"
             android:grantUriPermissions="true"
             android:permission="android.permission.MANAGE_DOCUMENT">
             <intent-filter>
-                <action android:name="com.nextguidance.filesexplorer.filemanager.smartfiles.action.DOCUMENTS_PROVIDER" />
+                <action android:name="com.nextenglishapp.filesgooogle.fileexplorer.myfilemanagerx.action.DOCUMENTS_PROVIDER" />
             </intent-filter>
         </provider>
         <provider
-            android:name="com.nextguidance.filesexplorer.filemanager.smartfiles.provider.RootedStorageProvider"
+            android:name="com.nextenglishapp.filesgooogle.fileexplorer.myfilemanagerx.provider.RootedStorageProvider"
             android:authorities="${applicationId}.rootedstorage.documents"
             android:exported="true"
             android:grantUriPermissions="true"
             android:permission="android.permission.MANAGE_DOCUMENT">
             <intent-filter>
-                <action android:name="com.nextguidance.filesexplorer.filemanager.smartfiles.action.DOCUMENTS_PROVIDER" />
+                <action android:name="com.nextenglishapp.filesgooogle.fileexplorer.myfilemanagerx.action.DOCUMENTS_PROVIDER" />
             </intent-filter>
         </provider>
 
         <provider
-            android:name="com.nextguidance.filesexplorer.filemanager.smartfiles.provider.HeatMapProvider"
+            android:name="com.nextenglishapp.filesgooogle.fileexplorer.myfilemanagerx.provider.HeatMapProvider"
             android:authorities="${applicationId}.heatmap.documents"
             android:enabled="false"
             android:exported="true"
             android:grantUriPermissions="true"
             android:permission="android.permission.MANAGE_DOCUMENT">
             <intent-filter>
-                <action android:name="com.nextguidance.filesexplorer.filemanager.smartfiles.action.DOCUMENTS_PROVIDER" />
+                <action android:name="com.nextenglishapp.filesgooogle.fileexplorer.myfilemanagerx.action.DOCUMENTS_PROVIDER" />
             </intent-filter>
         </provider>
         <provider
-            android:name="com.nextguidance.filesexplorer.filemanager.smartfiles.provider.DownloadStorageProvider"
+            android:name="com.nextenglishapp.filesgooogle.fileexplorer.myfilemanagerx.provider.DownloadStorageProvider"
             android:authorities="${applicationId}.downloads.documents"
             android:enabled="false"
             android:exported="true"
             android:grantUriPermissions="true"
             android:permission="android.permission.MANAGE_DOCUMENT">
             <intent-filter>
-                <action android:name="com.nextguidance.filesexplorer.filemanager.smartfiles.action.DOCUMENTS_PROVIDER" />
+                <action android:name="com.nextenglishapp.filesgooogle.fileexplorer.myfilemanagerx.action.DOCUMENTS_PROVIDER" />
             </intent-filter>
         </provider>
 
         <provider
-            android:name="com.nextguidance.filesexplorer.filemanager.smartfiles.provider.ExplorerProvider"
+            android:name="com.nextenglishapp.filesgooogle.fileexplorer.myfilemanagerx.provider.ExplorerProvider"
             android:authorities="${applicationId}.explorer"
             android:enabled="true"
             android:exported="true" />
 
         <provider
-            android:name="com.nextguidance.filesexplorer.filemanager.smartfiles.provider.UsbStorageProvider"
+            android:name="com.nextenglishapp.filesgooogle.fileexplorer.myfilemanagerx.provider.UsbStorageProvider"
             android:authorities="${applicationId}.usbstorage.documents"
             android:exported="true"
             android:grantUriPermissions="true"
             android:permission="android.permission.MANAGE_DOCUMENT">
             <intent-filter>
-                <action android:name="com.nextguidance.filesexplorer.filemanager.smartfiles.action.DOCUMENTS_PROVIDER" />
+                <action android:name="com.nextenglishapp.filesgooogle.fileexplorer.myfilemanagerx.action.DOCUMENTS_PROVIDER" />
             </intent-filter>
         </provider>
 
         <provider
-            android:name="com.nextguidance.filesexplorer.filemanager.smartfiles.provider.NetworkStorageProvider"
+            android:name="com.nextenglishapp.filesgooogle.fileexplorer.myfilemanagerx.provider.NetworkStorageProvider"
             android:authorities="${applicationId}.networkstorage.documents"
             android:exported="true"
             android:grantUriPermissions="true"
             android:permission="android.permission.MANAGE_DOCUMENT">
             <intent-filter>
-                <action android:name="com.nextguidance.filesexplorer.filemanager.smartfiles.action.DOCUMENTS_PROVIDER" />
+                <action android:name="com.nextenglishapp.filesgooogle.fileexplorer.myfilemanagerx.action.DOCUMENTS_PROVIDER" />
             </intent-filter>
         </provider>
 
         <provider
-            android:name="com.nextguidance.filesexplorer.filemanager.smartfiles.provider.CloudStorageProvider"
+            android:name="com.nextenglishapp.filesgooogle.fileexplorer.myfilemanagerx.provider.CloudStorageProvider"
             android:authorities="${applicationId}.cloudstorage.documents"
             android:exported="true"
             android:grantUriPermissions="true"
             android:permission="android.permission.MANAGE_DOCUMENT">
             <intent-filter>
-                <action android:name="com.nextguidance.filesexplorer.filemanager.smartfiles.action.DOCUMENTS_PROVIDER" />
+                <action android:name="com.nextenglishapp.filesgooogle.fileexplorer.myfilemanagerx.action.DOCUMENTS_PROVIDER" />
             </intent-filter>
         </provider>
 
         <provider
-            android:name="com.nextguidance.filesexplorer.filemanager.smartfiles.provider.ExtraDocumentsProvider"
+            android:name="com.nextenglishapp.filesgooogle.fileexplorer.myfilemanagerx.provider.ExtraDocumentsProvider"
             android:authorities="${applicationId}.extra.documents"
             android:exported="true"
             android:grantUriPermissions="true"
             android:permission="android.permission.MANAGE_DOCUMENT">
             <intent-filter>
-                <action android:name="com.nextguidance.filesexplorer.filemanager.smartfiles.action.DOCUMENTS_PROVIDER" />
+                <action android:name="com.nextenglishapp.filesgooogle.fileexplorer.myfilemanagerx.action.DOCUMENTS_PROVIDER" />
             </intent-filter>
         </provider>
 
         <activity
-            android:name="com.nextguidance.filesexplorer.filemanager.smartfiles.common.WebviewActivity"
+            android:name="com.nextenglishapp.filesgooogle.fileexplorer.myfilemanagerx.common.WebviewActivity"
             android:enabled="true"
             android:exported="true"
             android:label="@string/app_name"
@@ -610,7 +609,7 @@
         </activity>
 
         <activity
-            android:name="com.nextguidance.filesexplorer.filemanager.smartfiles.cast.ExpandedControlsActivity"
+            android:name="com.nextenglishapp.filesgooogle.fileexplorer.myfilemanagerx.cast.ExpandedControlsActivity"
             android:label="@string/app_name"
             android:launchMode="singleTask"
             android:theme="@style/DocumentsTheme.Cast">
@@ -620,7 +619,7 @@
         </activity>
 
         <activity
-            android:name="com.nextguidance.filesexplorer.filemanager.smartfiles.ShareDeviceActivity"
+            android:name="com.nextenglishapp.filesgooogle.fileexplorer.myfilemanagerx.ShareDeviceActivity"
             android:exported="true"
             android:label="@string/activity_share"
             android:theme="@style/DocumentsTheme.Note">
@@ -657,21 +656,40 @@
                 android:resource="@xml/file_paths" />
         </provider>
         <activity
-            android:name="com.nextguidance.filesexplorer.filemanager.smartfiles.activities.JunkCleaningActivity"
+            android:name="com.nextenglishapp.filesgooogle.fileexplorer.myfilemanagerx.activities.JunkCleaningActivity"
             android:screenOrientation="portrait"
             android:theme="@style/DocumentsTheme.Document" />
 
         <activity
-            android:name="com.nextguidance.filesexplorer.filemanager.smartfiles.activities.FilePickerActivity"
+            android:name="com.nextenglishapp.filesgooogle.fileexplorer.myfilemanagerx.activities.FilePickerActivity"
             android:screenOrientation="portrait"
             android:theme="@style/DocumentsTheme.Document" />
 
 
+        <activity
+            android:name="com.nextenglishapp.filesgooogle.fileexplorer.myfilemanagerx.PremiumActivity"
+            android:screenOrientation="portrait"
+            android:theme="@style/DocumentsTheme.Document" />
+
         <service
-            android:name="com.nextguidance.filesexplorer.filemanager.smartfiles.service.TransferService"
+            android:name="com.nextenglishapp.filesgooogle.fileexplorer.myfilemanagerx.service.TransferService"
             android:enabled="true"
             android:foregroundServiceType="dataSync"
             android:exported="true" />
+
+        <activity
+            android:name="com.nextenglishapp.filesgooogle.fileexplorer.myfilemanagerx.activities.AppManagerActivity"
+            android:screenOrientation="portrait"
+            android:theme="@style/DocumentsTheme.Document" />
+
+        <activity
+            android:name="com.nextenglishapp.filesgooogle.fileexplorer.myfilemanagerx.activities.AppManagerUserActivity"
+            android:screenOrientation="portrait"
+            android:theme="@style/DocumentsTheme.Document" />
+        <activity
+            android:name="com.nextenglishapp.filesgooogle.fileexplorer.myfilemanagerx.activities.AppDetailsActivity"
+            android:screenOrientation="portrait"
+            android:theme="@style/DocumentsTheme.Document" />
 
     </application>
 </manifest>

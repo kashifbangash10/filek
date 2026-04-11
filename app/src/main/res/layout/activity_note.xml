@@ -47,7 +47,7 @@
 
             </ScrollView>
 
-            <com.nextguidance.filesexplorer.filemanager.smartfiles.ui.MaterialProgressBar
+            <com.nextenglishapp.filesgooogle.fileexplorer.myfilemanagerx.ui.MaterialProgressBar
                 android:id="@+id/progress"
                 style="@style/ListProgress"
                 android:layout_width="@dimen/progress_bar_size"

@@ -1,4 +1,4 @@
-{
+﻿{
   "project_info": {
     "project_number": "1023770654204",
     "firebase_url": "https://filemanager-e7c20.firebaseio.com",
@@ -10,7 +10,7 @@
       "client_info": {
         "mobilesdk_app_id": "1:1023770654204:android:71c636184a2f74eb4b2e79",
         "android_client_info": {
-          "package_name": "com.nextguidance.filesgooogle.fileexplorer.myfilemanagerx"
+          "package_name": "com.nextenglishapp.filesgooogle.fileexplorer.myfilemanagerx"
         }
       },
       "oauth_client": [
@@ -39,7 +39,7 @@
       "client_info": {
         "mobilesdk_app_id": "1:1023770654204:android:c94f4d3100f904614b2e79",
         "android_client_info": {
-          "package_name": "com.nextguidance.filesgooogle.fileexplorer.myfilemanagerx"
+          "package_name": "com.nextenglishapp.filesgooogle.fileexplorer.myfilemanagerx"
         }
       },
       "oauth_client": [
@@ -47,7 +47,7 @@
           "client_id": "1023770654204-3qdetf9e90vh64p42cs0qesddf5gk8jt.apps.googleusercontent.com",
           "client_type": 1,
           "android_info": {
-            "package_name": "com.nextguidance.filesgooogle.fileexplorer.myfilemanagerx",
+            "package_name": "com.nextenglishapp.filesgooogle.fileexplorer.myfilemanagerx",
             "certificate_hash": "e8ff19ff400df1c5786c43184db5434f994b3939"
           }
         },

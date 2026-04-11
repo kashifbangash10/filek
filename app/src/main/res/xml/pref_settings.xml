@@ -14,7 +14,7 @@
             android:summary="%s"
             android:title="@string/pref_theme_style_title" />
 
-        <com.nextguidance.filesexplorer.filemanager.smartfiles.ui.MaterialColorPreference
+        <com.nextenglishapp.filesgooogle.fileexplorer.myfilemanagerx.ui.MaterialColorPreference
             android:defaultValue="@color/primaryColor"
             android:dialogTitle="@string/pref_foreground_color_title"
             android:icon="@drawable/dummy_icon"
@@ -26,7 +26,7 @@
             app:color_type="primary"
             app:itemLayout="@layout/pref_layout_color" />
 
-        <com.nextguidance.filesexplorer.filemanager.smartfiles.ui.MaterialColorPreference
+        <com.nextenglishapp.filesgooogle.fileexplorer.myfilemanagerx.ui.MaterialColorPreference
             android:defaultValue="@color/accentColor"
             android:dialogTitle="@string/pref_foreground_color_title"
             android:icon="@drawable/dummy_icon"

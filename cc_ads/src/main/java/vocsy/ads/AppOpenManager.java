@@ -38,6 +38,9 @@ public class AppOpenManager implements Application.ActivityLifecycleCallbacks, L
     }
 
     public void fetchAd() {
+        if (!AdsHandler.isAdsOn()) {
+            return;
+        }
 
         if (isAdAvailable()) {
             return;
@@ -125,7 +128,9 @@ public class AppOpenManager implements Application.ActivityLifecycleCallbacks, L
     }
 
     public void showAdIfAvailable() {
-
+        if (!AdsHandler.isAdsOn()) {
+            return;
+        }
 
         if (!isShowingAd && isAdAvailable()) {
 

@@ -3,7 +3,7 @@ package android.support.provider;
 import android.content.Context;
 import android.net.Uri;
 
-import com.nextguidance.filesexplorer.filemanager.smartfiles.misc.Utils;
+import com.nextenglishapp.filesgooogle.fileexplorer.myfilemanagerx.misc.Utils;
 
 /**
  * Created by HaKr on 25/01/17.
@@ -121,3 +121,4 @@ public class BasicDocumentFile extends DocumentFile {
     }
 
 }
+

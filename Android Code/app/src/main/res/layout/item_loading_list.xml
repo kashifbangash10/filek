@@ -19,7 +19,7 @@
     android:layout_height="wrap_content"
     android:minHeight="@dimen/list_item_height">
 
-    <com.nextguidance.filesexplorer.filemanager.smartfiles.ui.MaterialProgressBar
+    <com.nextenglishapp.filesgooogle.fileexplorer.myfilemanagerx.ui.MaterialProgressBar
         android:id="@+id/progressBar"
         style="@style/ListProgress"
         android:layout_width="@dimen/progress_bar_small_size"
@@ -28,3 +28,4 @@
         android:indeterminate="true" />
 
 </FrameLayout>
+

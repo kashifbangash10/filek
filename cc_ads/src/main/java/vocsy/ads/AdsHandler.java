@@ -39,13 +39,36 @@ public class AdsHandler {
     }
 
     public static boolean isAdsOn() {
-        return sharedPreferences != null && sharedPreferences.getBoolean("ads", true);
+        if (sharedPreferences == null) return false;
+        
+        // Default Google Ads switch
+        boolean adsSwitch = sharedPreferences.getBoolean("ads", true);
+        if (!adsSwitch) return false;
+
+        // Force ads ON for testing, even if IAP says removed
+        // boolean isIapAdsRemoved = sharedPreferences.getBoolean("is_ads_removed", false);
+        // android.util.Log.d("AdsHandler", "isAdsOn() check: adsSwitch=" + adsSwitch + ", isIapAdsRemoved=" + isIapAdsRemoved);
+        // return !isIapAdsRemoved;
+        
+        return true; 
     }
 
     @SuppressLint("CommitPrefEdits")
     public static synchronized AdsHandler getInstance(Activity activity) {
         AdsHandler.activity = activity;
         sharedPreferences = activity.getSharedPreferences("AdmobPref", Context.MODE_PRIVATE);
+        editor = sharedPreferences.edit();
+
+        if (instance == null) {
+            instance = new AdsHandler();
+        }
+
+        return instance;
+    }
+
+    @SuppressLint("CommitPrefEdits")
+    public static synchronized AdsHandler getInstance(Context context) {
+        sharedPreferences = context.getSharedPreferences("AdmobPref", Context.MODE_PRIVATE);
         editor = sharedPreferences.edit();
 
         if (instance == null) {

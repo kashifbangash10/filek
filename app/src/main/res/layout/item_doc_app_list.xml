@@ -39,7 +39,7 @@
             android:layout_marginEnd="16dp"
             android:layout_marginRight="16dp">
 
-            <com.nextguidance.filesexplorer.filemanager.smartfiles.ui.CircleImage
+            <com.nextenglishapp.filesgooogle.fileexplorer.myfilemanagerx.ui.CircleImage
                 android:id="@+id/icon_mime_background"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
@@ -158,3 +158,4 @@
         android:contentDescription="@string/abc_action_menu_overflow_description"/>
 
 </FrameLayout>
+

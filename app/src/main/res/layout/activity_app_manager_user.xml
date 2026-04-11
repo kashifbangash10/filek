@@ -1,0 +1,235 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:background="#F5F5F5">
+
+    <!-- TOOLBAR -->
+    <androidx.appcompat.widget.Toolbar
+        android:id="@+id/toolbar"
+        android:layout_width="match_parent"
+        android:layout_height="?attr/actionBarSize"
+        android:background="@color/primaryColor"
+        app:title="App Manager # USER"
+        app:titleTextColor="#FFFFFF" />
+
+    <!-- SEARCH CARD -->
+    <androidx.cardview.widget.CardView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_margin="12dp"
+        app:cardCornerRadius="32dp"
+        app:cardElevation="4dp"
+        app:cardBackgroundColor="#FFFFFF">
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="54dp"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:paddingStart="12dp"
+            android:paddingEnd="8dp">
+
+            <ImageView 
+                android:src="@android:drawable/ic_menu_search"
+                app:tint="#AAAAAA" 
+                android:layout_width="20dp"
+                android:layout_height="20dp"/>
+
+            <EditText 
+                android:id="@+id/et_search"
+                android:layout_width="0dp" 
+                android:layout_weight="1"
+                android:layout_height="wrap_content"
+                android:background="@null" 
+                android:hint="Search"
+                android:paddingStart="8dp"
+                android:singleLine="true"
+                android:textColor="#000000"
+                android:textColorHint="#AAAAAA"/>
+
+            <!-- MIC ICON REMOVED -->
+
+            <!-- Blue search button -->
+            <ImageButton 
+                android:layout_width="40dp" 
+                android:layout_height="40dp"
+                android:src="@android:drawable/ic_menu_search" 
+                app:tint="#FFFFFF"
+                android:background="@drawable/circle_blue_btn"
+                android:layout_marginStart="6dp"
+                android:padding="8dp"
+                android:scaleType="centerInside"/>
+
+            <!-- Button 1: ALL (Grid) -->
+            <ImageButton 
+                android:id="@+id/btn_filter_all"
+                android:layout_width="38dp" 
+                android:layout_height="38dp"
+                android:src="@drawable/ic_apps_grid"  
+                app:tint="#666666"
+                android:background="@drawable/circle_gray_btn"
+                android:layout_marginStart="4dp"
+                android:padding="8dp"
+                android:scaleType="centerInside"/>
+
+            <!-- Button 2: SYSTEM (Android) -->
+            <ImageButton 
+                android:id="@+id/btn_filter_system"
+                android:layout_width="38dp" 
+                android:layout_height="38dp"
+                android:src="@drawable/ic_root_phone" 
+                app:tint="#666666"
+                android:background="@drawable/circle_gray_btn"
+                android:layout_marginStart="4dp"
+                android:padding="8dp"
+                android:scaleType="centerInside"/>
+
+            <!-- Button 3: USER (Person) -->
+            <ImageButton 
+                android:id="@+id/btn_filter_user"
+                android:layout_width="38dp" 
+                android:layout_height="38dp"
+                android:src="@android:drawable/ic_menu_myplaces" 
+                app:tint="#FFFFFF"
+                android:background="@drawable/circle_blue_btn"
+                android:layout_marginStart="4dp"
+                android:padding="8dp"
+                android:scaleType="centerInside"/>
+
+            <!-- Button 4: UPDATES (Download/Upwards arrow) -->
+            <ImageButton 
+                android:id="@+id/btn_filter_updates"
+                android:layout_width="38dp" 
+                android:layout_height="38dp"
+                android:src="@drawable/ic_stat_download" 
+                app:tint="#666666"
+                android:background="@drawable/circle_gray_btn"
+                android:layout_marginStart="4dp"
+                android:padding="8dp"
+                android:scaleType="centerInside"/>
+
+        </LinearLayout>
+    </androidx.cardview.widget.CardView>
+
+    <!-- APP LIST -->
+    <androidx.recyclerview.widget.RecyclerView
+        android:id="@+id/rv_apps"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:paddingTop="4dp"
+        android:clipToPadding="false" />
+
+    <!-- BOTTOM STATS BAR -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:background="#FFFFFF"
+        android:elevation="8dp"
+        android:paddingStart="12dp"
+        android:paddingEnd="12dp"
+        android:paddingTop="8dp"
+        android:paddingBottom="8dp">
+
+        <!-- Queried Apps/Total -->
+        <LinearLayout 
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="center_vertical">
+            <TextView 
+                android:text="Queried Apps/Total"
+                android:layout_width="0dp" 
+                android:layout_weight="1"
+                android:layout_height="wrap_content"
+                android:textSize="11sp" 
+                android:textColor="#444444"
+                android:textStyle="bold"/>
+            <ProgressBar 
+                android:id="@+id/pb_queried"
+                style="?android:attr/progressBarStyleHorizontal"
+                android:layout_width="0dp" 
+                android:layout_weight="2"
+                android:layout_height="6dp"
+                android:progressDrawable="@drawable/bg_progress_blue"/>
+            <TextView 
+                android:id="@+id/tv_queried"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:textSize="11sp" 
+                android:textColor="#444444"
+                android:layout_marginStart="8dp"
+                android:text="0/0"/>
+        </LinearLayout>
+
+        <!-- Internal Storage -->
+        <LinearLayout 
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:layout_marginTop="4dp">
+            <TextView 
+                android:text="Internal Storage"
+                android:layout_width="0dp" 
+                android:layout_weight="1"
+                android:layout_height="wrap_content"
+                android:textSize="11sp" 
+                android:textColor="#444444"
+                android:textStyle="bold"/>
+            <ProgressBar 
+                android:id="@+id/pb_internal"
+                style="?android:attr/progressBarStyleHorizontal"
+                android:layout_width="0dp" 
+                android:layout_weight="2"
+                android:layout_height="6dp"
+                android:progressDrawable="@drawable/bg_progress_red"/>
+            <TextView 
+                android:id="@+id/tv_internal"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:textSize="11sp" 
+                android:textColor="#444444"
+                android:layout_marginStart="8dp"
+                android:text="0 GB/0 GB"/>
+        </LinearLayout>
+
+        <!-- External Storage -->
+        <LinearLayout 
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:layout_marginTop="4dp">
+            <TextView 
+                android:text="External Storage"
+                android:layout_width="0dp" 
+                android:layout_weight="1"
+                android:layout_height="wrap_content"
+                android:textSize="11sp" 
+                android:textColor="#444444"
+                android:textStyle="bold"/>
+            <ProgressBar 
+                android:id="@+id/pb_external"
+                style="?android:attr/progressBarStyleHorizontal"
+                android:layout_width="0dp" 
+                android:layout_weight="2"
+                android:layout_height="6dp"
+                android:progressDrawable="@drawable/bg_progress_gray"/>
+            <TextView 
+                android:id="@+id/tv_external"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:textSize="11sp" 
+                android:textColor="#444444"
+                android:layout_marginStart="8dp"
+                android:text="0 B/0 B"/>
+        </LinearLayout>
+
+    </LinearLayout>
+
+</LinearLayout>

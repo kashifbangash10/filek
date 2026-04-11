@@ -21,11 +21,11 @@ android {
     }
     
     defaultConfig {
-        applicationId "com.nextguidance.filesgooogle.fileexplorer.myfilemanagerx"
+        applicationId "com.nextenglishapp.filesgooogle.fileexplorer.myfilemanagerx"
         minSdkVersion 21
         targetSdkVersion 35
-        versionCode 17
-        versionName "1.0.7"
+        versionCode 11
+        versionName "1.0.1"
         vectorDrawables.useSupportLibrary = true
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField "String", "LICENSE_KEY", "$props.LICENSE_KEY"
@@ -66,7 +66,7 @@ android {
             resValue "string", "admob_interstitial", "\"ca-app-pub-4829739773020339/5436884185\""
             resValue "string", "admob_native", "\"ca-app-pub-4829739773020339/6272271940\""
             resValue "string", "admob_app_open", "\"ca-app-pub-4829739773020339/8682812863\""
-            resValue "string", "admob_interstitial_junk", "\"ca-app-pub-4829739773020339/1901782095\""
+            resValue "string", "admob_rewarded_junk", "\"ca-app-pub-4829739773020339/8569910373\""
 
             minifyEnabled true
             shrinkResources true
@@ -82,7 +82,7 @@ android {
             resValue "string", "admob_interstitial", "\"ca-app-pub-3940256099942544/1033173712\""
             resValue "string", "admob_native", "\"ca-app-pub-3940256099942544/2247696110\""
             resValue "string", "admob_app_open", "\"ca-app-pub-4829739773020339/8682812863\""
-            resValue "string", "admob_interstitial_junk", "\"ca-app-pub-3940256099942544/1033173712\""
+            resValue "string", "admob_rewarded_junk", "\"ca-app-pub-3940256099942544/5224354917\"" // Official Test Rewarded ID
 
             minifyEnabled false
             shrinkResources false
@@ -100,7 +100,7 @@ android {
         }
     }
     
-    namespace 'com.nextguidance.filesexplorer.filemanager.smartfiles'
+    namespace 'com.nextenglishapp.filesgooogle.fileexplorer.myfilemanagerx'
     
     lint {
         abortOnError false
@@ -156,4 +156,7 @@ dependencies {
     implementation 'com.github.bumptech.glide:glide:4.16.0'
     implementation 'androidx.viewpager2:viewpager2:1.0.0'
     implementation project(':cc_ads')
+
+    // In-App Purchase (Billing)
+    implementation 'com.android.billingclient:billing:7.0.0'
 }

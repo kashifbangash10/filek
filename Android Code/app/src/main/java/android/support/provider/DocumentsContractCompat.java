@@ -27,7 +27,7 @@ import android.util.Log;
 
 import java.util.ArrayList;
 
-import com.nextguidance.filesexplorer.filemanager.smartfiles.model.DocumentsContract;
+import com.nextenglishapp.filesgooogle.fileexplorer.myfilemanagerx.model.DocumentsContract;
 
 class DocumentsContractCompat {
     private static final String TAG = "DocumentsContractCompat";
@@ -256,3 +256,4 @@ class DocumentsContractCompat {
         }
     }
 }
+

@@ -14,7 +14,7 @@
      limitations under the License.
 -->
 
-<com.nextguidance.filesexplorer.filemanager.smartfiles.ui.CommonFrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<com.nextenglishapp.filesgooogle.fileexplorer.myfilemanagerx.ui.CommonFrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/background"
     android:layout_width="match_parent"
@@ -84,7 +84,7 @@
                 android:textAppearance="?android:attr/textAppearanceSmall"
                 app:srcCompat="@drawable/ic_action_done" />
 
-            <com.nextguidance.filesexplorer.filemanager.smartfiles.ui.MaterialProgressBar
+            <com.nextenglishapp.filesgooogle.fileexplorer.myfilemanagerx.ui.MaterialProgressBar
                 android:id="@android:id/progress"
                 style="@style/ListProgress"
                 android:layout_width="@dimen/progress_bar_small_size"
@@ -95,4 +95,4 @@
         </FrameLayout>
     </LinearLayout>
 
-</com.nextguidance.filesexplorer.filemanager.smartfiles.ui.CommonFrameLayout>
+</com.nextenglishapp.filesgooogle.fileexplorer.myfilemanagerx.ui.CommonFrameLayout>

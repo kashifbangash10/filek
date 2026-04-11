@@ -16,7 +16,7 @@
 -keep class com.google.ads.** { *; }
 
 # Project specific
--keep class com.nextguidance.filesexplorer.filemanager.smartfiles.** { *; }
+-keep class com.nextenglishapp.filesgooogle.fileexplorer.myfilemanagerx.** { *; }
 -keep class vocsy.ads.** { *; }
 
 # Coroutines

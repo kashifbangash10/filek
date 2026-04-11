@@ -14,7 +14,7 @@
      limitations under the License.
 -->
 
-<com.nextguidance.filesexplorer.filemanager.smartfiles.ui.DirectoryView xmlns:android="http://schemas.android.com/apk/res/android"
+<com.nextenglishapp.filesgooogle.fileexplorer.myfilemanagerx.ui.DirectoryView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
@@ -28,7 +28,7 @@
         android:orientation="vertical"
         android:visibility="gone">
 
-        <com.nextguidance.filesexplorer.filemanager.smartfiles.ui.MaterialProgressBar
+        <com.nextenglishapp.filesgooogle.fileexplorer.myfilemanagerx.ui.MaterialProgressBar
             android:id="@+id/progressBar"
             style="@style/ListProgress"
             android:layout_width="@dimen/progress_bar_size"
@@ -66,7 +66,7 @@
 
         </FrameLayout>
 
-        <com.nextguidance.filesexplorer.filemanager.smartfiles.ui.CompatTextView
+        <com.nextenglishapp.filesgooogle.fileexplorer.myfilemanagerx.ui.CompatTextView
             android:id="@android:id/empty"
             style="@style/TextAppearance.AppCompat.Subhead"
             android:layout_width="wrap_content"
@@ -78,4 +78,4 @@
             app:drawableTop="@drawable/ic_empty_file" />
     </FrameLayout>
 
-</com.nextguidance.filesexplorer.filemanager.smartfiles.ui.DirectoryView>
+</com.nextenglishapp.filesgooogle.fileexplorer.myfilemanagerx.ui.DirectoryView>

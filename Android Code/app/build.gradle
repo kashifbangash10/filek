@@ -17,7 +17,7 @@ android {
     ndkVersion "28.0.12433566"
 
     defaultConfig {
-        applicationId "com.nextguidance.filesexplorer.filemanager.smartfiles"
+        applicationId "com.nextenglishapp.filesgooogle.fileexplorer.myfilemanagerx"
         minSdkVersion 23
         targetSdkVersion 36
         versionCode 5
@@ -92,7 +92,7 @@ android {
             pickFirsts += ['**/liberrno-lib.so']
         }
     }
-    namespace 'com.nextguidance.filesexplorer.filemanager.smartfiles'
+    namespace 'com.nextenglishapp.filesgooogle.fileexplorer.myfilemanagerx'
     lint {
         abortOnError false
     }

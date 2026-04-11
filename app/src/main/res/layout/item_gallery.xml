@@ -36,7 +36,7 @@
             android:textColor="@color/accentColor" />
     </FrameLayout>
 
-    <com.nextguidance.filesexplorer.filemanager.smartfiles.ui.RecyclerViewPlus
+    <com.nextenglishapp.filesgooogle.fileexplorer.myfilemanagerx.ui.RecyclerViewPlus
         android:id="@+id/recyclerview"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -47,3 +47,4 @@
         app:gridColumnWidth="@dimen/grid_item_height"
         app:type="@integer/recycler_type" />
 </LinearLayout>
+

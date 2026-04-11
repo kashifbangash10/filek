@@ -27,10 +27,10 @@
         <item name="android:windowTranslucentStatus">true</item>
     </style>
 
-    <style name="DocumentsTheme" parent="@style/Theme.AppCompat.DayNight">
+    <style name="DocumentsTheme" parent="Theme.MaterialComponents.DayNight.NoActionBar">
         <item name="actionBarWidgetTheme">@null</item>
         <item name="actionBarTheme">@style/ThemeOverlay.AppCompat.Dark.ActionBar</item>
-        <item name="actionBarPopupTheme">@style/ThemeOverlay.AppCompat.Dark</item>
+        <item name="actionBarPopupTheme">@style/ThemeOverlay.AppCompat.Light</item>
         <item name="actionModeBackground">@color/primaryColor</item>
         <item name="actionModeCloseDrawable">@drawable/ic_action_close</item>
 
